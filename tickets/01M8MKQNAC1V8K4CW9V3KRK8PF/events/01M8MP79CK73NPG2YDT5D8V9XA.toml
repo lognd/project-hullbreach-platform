@@ -1,0 +1,27 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-29T22:13:16Z"
+digest = "d069efac810e55cddb3ae6c0c90199b0bcfdd988810a8a086e6eae72ecf564be"
+exit_code = 1
+failed_tests = ["web/tests/unit/UxFixes.test.tsx::suite$routes::test$links_the_404_page_back_with_clear_text"]
+head = "b09a87a08890a1184fa8a4d350aa6c413cb97625"
+passed = false
+provider = "vitest"
+ref = "web/tests/unit"
+size = 40205
+status = "measured"
+test_count = 229
+tests_digest = "2b97d1b1048b0d33565b47eba100337e38650984d9d9d782f4fcf5a9de897e56"
+uri = "dir:.git/frob/artifacts/d069efac810e55cddb3ae6c0c90199b0bcfdd988810a8a086e6eae72ecf564be"
+at = "2026-11-29T22:13:16Z"
+actor = "lognd"
+rev = 1
+
+[coverage]
+branches_found = 0
+branches_hit = 0
+language = "javascript"
+lines_found = 0
+lines_hit = 0
+reason = "no coverage report at /mnt/c/Users/logan/Projects/School/CEN3031/project-hullbreach-platform/.frob/coverage/raw/javascript/lcov.info"
+status = "missing_report"
