@@ -15,3 +15,18 @@ acked_at = "2026-11-29T20:26:07.500078048Z"
 [[symbol.targets]]
 ref = "docs/index.md#database-migrations"
 digest = "70e998782d6a2dc77a11b3ef3ddffeae208a3910fcc7743dacaf3e01441a4239"
+
+[[symbol]]
+identity = "src/hullbreach_server/db/models/types.py::UTCDateTime.process_result_value"
+symref = "src/hullbreach_server/db/models/types.py::UTCDateTime.process_result_value"
+sig = "464fa39199045278c7bbdb54a95e605e2b9a543d27bb27d3a6679df8c43b769d"
+body = "ccc619b3661769ac992df43911d9f4a3275d597fbf3b487de06ea8fa201fba86"
+doc = "9afadbe6c2432f3961a88f94253d4d25872edb106afad003e9e4646034dd88cb"
+attr = "124743c0fea29c88185bb838d63416294fe5371f04fb7d86db89c9773c82f500"
+contract = "6a1aea8029c8ad80f3ce690a723be4a5e1dcb94a6634be470b724ddbbdf56513"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-11-29T20:30:38.760854385Z"
+
+[[symbol.targets]]
+ref = "docs/index.md#public-api"
+digest = "16d788d927b70c229b99e45b9dd0389b2386213c282700005f25273ca7ef7108"
