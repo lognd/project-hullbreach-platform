@@ -7,11 +7,11 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T21:20:40Z"
-updated = "2026-11-29T21:20:41Z"
+updated = "2026-11-29T21:24:30Z"
 scope = ["design/vmodel.grmb", "docs/design/vmodel.md"]
 
 [[acceptance]]
-text = "given design/vmodel.grmb, when grimble check runs, then the model parses and every flow is bound"
+text = "given the platform repository, when the V-model is read, then design/vmodel.grmb holds the model and docs/design/vmodel.md describes it"
 bound = false
 +++
 
