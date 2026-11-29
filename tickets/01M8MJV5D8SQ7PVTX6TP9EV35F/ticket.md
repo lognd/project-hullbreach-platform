@@ -5,10 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 3
-parent = "01M8MJTCTNNRZC41TPK6QETXCF"
+parent = "01M8MKK2V8Z61TK2WSBS9NQB0M"
 reporter = "lognd"
 created = "2026-11-29T21:19:42Z"
-updated = "2026-11-29T21:19:42Z"
+updated = "2026-11-29T21:33:06Z"
 scope = ["src/hullbreach_server/services/currency.py", "web/src/pages/Store.tsx", "tests/unit/test_currency_grant.py"]
 
 [[acceptance]]
@@ -17,3 +17,9 @@ bound = false
 +++
 
 UX round 2, tester A finding 1: a fresh account cannot try buy or equip because every item is out of reach. Decide between a starter grant and a clearer CTA, then implement and document it.
+
+## Start here
+
+- Files to read first: web/src/pages/Store.tsx and src/hullbreach_server/services/currency.py
+- Test command: uv run --locked pytest tests/unit -q; npm test (in web/)
+- Who to ask: the platform team (open a PR comment on the polish branch)
