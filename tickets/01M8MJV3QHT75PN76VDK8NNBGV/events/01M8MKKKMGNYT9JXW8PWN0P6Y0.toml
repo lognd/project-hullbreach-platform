@@ -1,0 +1,21 @@
+kind = "field"
+field = "body"
+old = """
+UX round 2, tester C L9: both forms render for a signed-in user.
+
+## Start here
+
+- Files to read first: <TODO: list the files>
+- Test command: <TODO: the command that runs the tests>
+- Who to ask: <TODO: a handle or channel>"""
+new = """
+UX round 2, tester C L9: both forms render for a signed-in user.
+
+## Start here
+
+- Files to read first: web/src/pages/Login.tsx and Register.tsx
+- Test command: npm test (in web/)
+- Who to ask: the platform team (open a PR comment on the polish branch)"""
+at = "2026-11-29T21:33:03Z"
+actor = "lognd"
+rev = 1
