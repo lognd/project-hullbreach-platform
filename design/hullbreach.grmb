@@ -482,6 +482,7 @@ flow f_login_web : browser -> hullbreach_server_api {
   producer "web/src/api/auth.ts::login";
   consumer "src/hullbreach_server/api/auth.py::login";
   label Pii;
+  rate 5 req/min;
   attr route = "POST /api/v1/auth/login";
 }
 
@@ -490,6 +491,7 @@ flow f_login_web : browser -> hullbreach_server_api {
 flow f_login_game : game_client -> hullbreach_server_api {
   consumer "src/hullbreach_server/api/auth.py::login";
   label Pii;
+  rate 5 req/min;
   attr route = "POST /api/v1/auth/login";
 }
 
@@ -527,6 +529,21 @@ flow f_ready : browser -> hullbreach_server_api {
   label Public;
   attr route = "GET /api/v1/ready";
 }
+
+// Trust boundaries: every foreign-facing flow is endorsed where the API
+// validates or authenticates the request before acting on it.
+boundary b_register endorse f_register : foreign -> trusted when "the request body is validated by the pydantic RegisterRequest schema (username, email and password rules) before any handler logic";
+boundary b_login_web endorse f_login_web : foreign -> trusted when "the request body is validated by the pydantic LoginRequest schema and the credential is verified with argon2";
+boundary b_login_game endorse f_login_game : foreign -> trusted when "the request body is validated by the pydantic LoginRequest schema and the credential is verified with argon2";
+boundary b_logout endorse f_logout : foreign -> trusted when "the bearer token is resolved to a live session by get_current_user before the handler runs";
+boundary b_session_check endorse f_session_check : foreign -> trusted when "the game-server key header is verified (constant time) before the token is resolved";
+boundary b_ready endorse f_ready : foreign -> trusted when "the endpoint takes no input and returns only a fixed readiness document";
+
+// No per-client limiter exists for these flows yet; filed as a ticket.
+accept FLOW003 on f_register because="no per-client request limiter exists for this endpoint yet; tracked by ticket 01M8MMC7GKXMEAX1BJP54E16KW";
+accept FLOW003 on f_logout because="no per-client request limiter exists for this endpoint yet; tracked by ticket 01M8MMC7GKXMEAX1BJP54E16KW";
+accept FLOW003 on f_session_check because="no per-client request limiter exists for this endpoint yet; tracked by ticket 01M8MMC7GKXMEAX1BJP54E16KW";
+accept FLOW003 on f_ready because="no per-client request limiter exists for this endpoint yet; tracked by ticket 01M8MMC7GKXMEAX1BJP54E16KW";
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#9-grimble-model-designhullbreachgrmb

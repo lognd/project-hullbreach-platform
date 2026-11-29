@@ -11,6 +11,7 @@ vmodel req_auth_session {
   ref "docs/index.md#auth-sessions";
 }
 vmodel t_auth_session {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level customer_test;
   runnable "tests/unit/test_auth_login.py::test_login_valid_credentials_returns_200_with_token_and_user";
@@ -27,6 +28,7 @@ vmodel req_account_settings {
   ref "docs/index.md#account-settings-page";
 }
 vmodel t_account_settings {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level customer_test;
   runnable "tests/unit/test_me_edit.py::test_patch_me_username_changes_without_current_password";
@@ -41,6 +43,7 @@ vmodel req_account_deletion {
   ref "docs/index.md#player-api";
 }
 vmodel t_account_deletion {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level customer_test;
   runnable "tests/unit/test_me_delete.py::test_delete_me_anonymizes_and_keeps_match_history";
@@ -53,6 +56,7 @@ vmodel req_store_currency {
   ref "docs/index.md#store";
 }
 vmodel t_store_currency {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level customer_test;
   runnable "tests/unit/test_store_purchase.py::test_purchase_debits_and_grants_together";
@@ -68,6 +72,7 @@ vmodel req_catalog {
   ref "docs/index.md#catalog";
 }
 vmodel t_catalog {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level customer_test;
   runnable "tests/unit/test_catalog.py::test_catalog_is_public_and_lists_seeded_items";
@@ -80,6 +85,7 @@ vmodel req_matches_rating {
   ref "docs/index.md#matches";
 }
 vmodel t_matches_rating {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level customer_test;
   runnable "tests/unit/test_matches_record.py::test_post_match_records_match_stats_and_rates_both_players";
@@ -95,6 +101,7 @@ vmodel req_game_server_keys {
   ref "docs/index.md#game-server-keys";
 }
 vmodel t_game_server_keys {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level customer_test;
   runnable "tests/unit/test_server_keys.py::test_missing_key_returns_401";
@@ -109,6 +116,7 @@ vmodel req_admin_console {
   ref "docs/index.md#admin-api";
 }
 vmodel t_admin_console {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level customer_test;
   runnable "tests/unit/test_admin_players.py::test_admin_searches_players_by_partial_username";
@@ -123,6 +131,7 @@ vmodel req_ship_designs {
   ref "docs/index.md#ship-designs";
 }
 vmodel t_ship_designs {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level customer_test;
   runnable "tests/unit/test_designs.py::test_create_then_get_roundtrips_the_design";
@@ -135,6 +144,7 @@ vmodel req_operability {
   ref "docs/index.md#operator-scripts-and-the-doctor";
 }
 vmodel t_operability {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level customer_test;
   runnable "tests/unit/test_ops_doctor.py::test_registry_ids_are_unique_and_needs_come_first";
@@ -149,6 +159,7 @@ vmodel req_inv_001_login_timing {
   ref "invariants/INV-001.md";
 }
 vmodel t_inv_001_login_timing {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level customer_test;
   runnable "tests/unit/test_auth_login.py::test_unknown_username_still_runs_one_password_verification";
@@ -161,6 +172,7 @@ vmodel req_inv_002_bounded_input {
   ref "invariants/INV-002.md";
 }
 vmodel t_inv_002_bounded_input {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level customer_test;
   runnable "tests/unit/test_auth_login.py::test_oversize_login_fields_return_422_and_store_nothing";
@@ -174,6 +186,7 @@ vmodel req_inv_003_log_forging {
   ref "invariants/INV-003.md";
 }
 vmodel t_inv_003_log_forging {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level customer_test;
   runnable "tests/unit/test_auth_login.py::test_login_log_line_cannot_be_forged_by_a_newline_username";
@@ -188,6 +201,7 @@ vmodel req_inv_004_cors {
   ref "invariants/INV-004.md";
 }
 vmodel t_inv_004_cors {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level customer_test;
   runnable "tests/unit/test_app.py::test_wildcard_and_non_http_cors_origins_are_rejected";
@@ -201,6 +215,7 @@ vmodel req_inv_005_db_exposure {
   ref "invariants/INV-005.md";
 }
 vmodel t_inv_005_db_exposure {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level customer_test;
   runnable "tests/system/test_build.py::test_compose_publishes_postgres_on_loopback_with_no_default_password";
@@ -213,6 +228,7 @@ vmodel req_inv_006_session_storage {
   ref "invariants/INV-006.md";
 }
 vmodel t_inv_006_session_storage {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level customer_test;
   runnable "tests/unit/test_auth_cookie.py::test_login_sets_httponly_samesite_cookie_and_still_returns_token";
@@ -226,6 +242,7 @@ vmodel req_inv_007_ops_boundary {
   ref "invariants/INV-007.md";
 }
 vmodel t_inv_007_ops_boundary {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level customer_test;
   runnable "tests/unit/test_ops_boundary.py::test_only_the_cli_entry_point_imports_hullbreach_ops";
@@ -239,6 +256,7 @@ vmodel req_public_api_contract {
   satisfies req_auth_session;
 }
 vmodel t_public_api_contract {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level customer_test_plan;
   runnable "tests/unit/test_api.py::test_health_reports_ok_and_version";
@@ -253,6 +271,7 @@ vmodel req_auth_api_contract {
   satisfies req_auth_session;
 }
 vmodel t_auth_api_contract {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level customer_test_plan;
   runnable "tests/unit/test_auth_cookie.py::test_cookie_authenticates_me";
@@ -267,6 +286,7 @@ vmodel req_admin_api_contract {
   satisfies req_admin_console;
 }
 vmodel t_admin_api_contract {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level customer_test_plan;
   runnable "tests/unit/test_admin_ratings.py::test_set_rating_writes_an_admin_entry_and_changes_the_rating";
@@ -282,6 +302,7 @@ vmodel req_player_api_contract {
   satisfies req_matches_rating;
 }
 vmodel t_player_api_contract {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level customer_test_plan;
   runnable "tests/unit/test_me_matches.py::test_match_page_250_each_once_newest_first";
@@ -296,6 +317,7 @@ vmodel req_account_flow_spec {
   satisfies req_auth_session;
 }
 vmodel t_account_flow_spec {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level system_integration_test_plan;
   runnable "tests/system/test_account_flow.py::test_account_flow_register_to_logout";
@@ -310,6 +332,7 @@ vmodel req_rating_pipeline_spec {
   satisfies req_matches_rating;
 }
 vmodel t_rating_pipeline_spec {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level system_integration_test_plan;
   runnable "tests/unit/test_rating_history.py::test_second_match_starts_from_the_first_matchs_rating_after";
@@ -324,6 +347,7 @@ vmodel req_build_and_serve_spec {
   satisfies req_operability;
 }
 vmodel t_build_and_serve_spec {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level system_integration_test_plan;
   runnable "tests/system/test_build.py::test_app_builds_and_serves_health";
@@ -338,6 +362,7 @@ vmodel req_database_design {
   satisfies req_store_currency;
 }
 vmodel t_database_design {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level subsystem_integration_test_plan;
   runnable "tests/system/test_build.py::test_db_upgrade_head_matches_declarative_metadata";
@@ -353,6 +378,7 @@ vmodel req_web_frontend_design {
   satisfies req_auth_session;
 }
 vmodel t_web_frontend_design {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level subsystem_integration_test_plan;
   runnable "web/tests/unit/Login.test.tsx::[Login page > submits login with username and password fields]";
@@ -368,6 +394,7 @@ vmodel req_ops_package_design {
   satisfies req_operability;
 }
 vmodel t_ops_package_design {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level subsystem_integration_test_plan;
   runnable "tests/unit/test_ops_lifecycle.py::test_db_container_parses_compose_ps_lines_and_arrays";
@@ -383,6 +410,7 @@ vmodel req_elo_component {
   satisfies req_matches_rating;
 }
 vmodel t_elo_component {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level component_unit_test;
   runnable "tests/unit/test_elo.py::test_equal_ratings_are_a_coin_flip";
@@ -396,6 +424,7 @@ vmodel req_sessions_component {
   satisfies req_auth_session;
 }
 vmodel t_sessions_component {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level component_unit_test;
   runnable "tests/unit/test_sessions.py::test_issue_session_stores_sha256_hash_of_token";
@@ -410,6 +439,7 @@ vmodel req_matchmaking_component {
   satisfies req_matches_rating;
 }
 vmodel t_matchmaking_component {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level component_unit_test;
   runnable "tests/unit/test_matchmaking.py::test_two_players_within_100_get_same_match";
@@ -423,6 +453,7 @@ vmodel req_logging_component {
   satisfies req_inv_003_log_forging;
 }
 vmodel t_logging_component {
+  accept MDL012 because="grimble 0.532.0 rejects verified_by inside a vmodel (MDL000), so the kind test spelling is the only one that binds a runnable; see docs/design/vmodel.md#known-tool-friction";
   kind test;
   level component_unit_test;
   runnable "tests/unit/test_logging.py::test_sanitize_for_log_escapes_control_characters_and_caps_length";

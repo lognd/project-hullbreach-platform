@@ -11,7 +11,9 @@
     "muted": "var(--color-muted)",
     "panel": "var(--color-panel)",
     "paper": "var(--color-paper)",
-    "signal": "var(--color-signal)"
+    "signal": "var(--color-signal)",
+    "success": "var(--color-success)",
+    "warning": "var(--color-warning)"
   },
   "fontFamily": {
     "base": [
