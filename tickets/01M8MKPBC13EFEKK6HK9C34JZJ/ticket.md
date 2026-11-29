@@ -7,12 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T21:34:33Z"
-updated = "2026-11-29T21:34:33Z"
+updated = "2026-11-29T21:34:34Z"
 scope = ["web/src/pages/Store.tsx", "web/src/pages/Profile.tsx", "web/src/components/ItemCard.tsx", "web/tests/unit/Store.test.tsx"]
 
 [[acceptance]]
 text = "given an equipped item, when the store or profile renders, then the card shows the equipped state"
-bound = false
+bound = true
 +++
 
 Shipped on the polish branch; ticket filed after the fact so its changelog fragment names a ledger ticket.

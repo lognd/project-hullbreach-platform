@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-29T21:34:34Z"
+digest = "5a1c14267f06d59e5c9dfaf75118bfbe4288ca430e5a872d4bfc0d9e726697c1"
+exit_code = 0
+head = "f13c0acde75bb6f66d456b3737ca410dcfb47997"
+inline = '''
+
+ RUN  v4.1.11 <worktree>
+
+ \u{2713} web/tests/unit/Profile.test.tsx (10 tests | 1 skipped) 224ms
+ \u{2713} web/tests/unit/Store.test.tsx (16 tests) 725ms
+
+ Test Files  2 passed (2)
+      Tests  25 passed | 1 skipped (26)
+   Start at  16:34:37
+   Duration  16.15s (transform 973ms, setup 2.98s, import 4.60s, tests 948ms, environment 18.98s)
+
+JSON report written to /tmp/frob-vitest-910478-0.json
+'''
+passed = true
+provider = "vitest"
+ref = "web/tests/unit/Store.test.tsx web/tests/unit/Profile.test.tsx"
+size = 397
+status = "measured"
+test_count = 25
+tests_digest = "6597aba13908fadfb7ff1d09ce0fc0b66b8f399f0ab9eb95131b9e09884a0d6e"
+at = "2026-11-29T21:34:34Z"
+actor = "lognd"
+rev = 1
