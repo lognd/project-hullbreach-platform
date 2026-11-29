@@ -1,0 +1,6 @@
+kind = "criterion"
+op = "add"
+text = "given a clean checkout, when the platform is started against a central database, then migrations apply, the readiness endpoint reports the database connected and the seed command loads the catalog and first admin"
+at = "2026-11-29T21:18:31Z"
+actor = "lognd"
+rev = 1
