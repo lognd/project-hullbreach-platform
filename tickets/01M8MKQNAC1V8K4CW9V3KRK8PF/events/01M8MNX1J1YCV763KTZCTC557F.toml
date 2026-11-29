@@ -1,0 +1,41 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-29T22:10:32Z"
+digest = "012845ae10195f06df04460e6651003800c1e00a87057194c4014c332ca47572"
+exit_code = 0
+head = "5ffa200087b9d5b6b480214c48dcc7b9a7c17172"
+inline = """
+........................................................................ [ 12%]
+........................................................................ [ 25%]
+........................................................................ [ 37%]
+........................................................................ [ 50%]
+........................................................................ [ 62%]
+........................................................................ [ 75%]
+........................................................................ [ 87%]
+...................................................................ss..  [100%]
+"""
+passed = true
+provider = "pytest"
+ref = "tests/unit -q -p no:warnings --deselect tests/unit/test_ops_proc.py::test_run_reports_a_missing_program"
+size = 640
+status = "measured"
+test_count = 573
+tests_digest = "94a346ec801a94181376da7830cc5cf188b4ba65c38ba9a26c60b3b5db310173"
+at = "2026-11-29T22:10:32Z"
+actor = "lognd"
+rev = 1
+
+[coverage]
+branches_found = 0
+branches_hit = 0
+digest = "d1f82a5d3bcc3f937befba31f9d1587ad174d3c39e1b368bfdc765be90d3c22e"
+language = "python"
+lines_found = 11084
+lines_hit = 10621
+report = "lcov.info"
+status = "measured"
+
+[non_passing]
+skipped = 2
+xfailed = 0
+xpassed = 0
