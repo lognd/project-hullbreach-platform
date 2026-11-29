@@ -1,3 +1,7 @@
+import { createLogger } from "@/logging/logger";
+
+const log = createLogger("[api]");
+
 /** Base path for every auth endpoint (docs/design/sprint-1.md sec.5); vite proxies /api to the server in dev. */
 const AUTH_BASE = "/api/v1/auth";
 
@@ -64,6 +68,15 @@ export class ApiError extends Error {
   }
 }
 
+/** The generic line shown when a failure carries no server-supplied detail. */
+export const GENERIC_ERROR = "Something went wrong. Please try again.";
+
+// frob:doc docs/index.md#auth-api-client-and-the-register-page
+/** The player-facing text for a thrown error: the server's detail for an ApiError, GENERIC_ERROR otherwise. */
+export function errorMessage(error: unknown): string {
+  return error instanceof ApiError ? error.detail : GENERIC_ERROR;
+}
+
 /** Reads an error list into a field-keyed map; accepts {field, detail} and FastAPI {loc, msg} items; undefined when nothing usable. */
 function parseFieldErrors(errors: unknown): Record<string, string> | undefined {
   if (!Array.isArray(errors)) {
@@ -104,7 +117,8 @@ async function parseErrorBody(response: Response): Promise<{
   let body: unknown = null;
   try {
     body = await response.json();
-  } catch {
+  } catch (error) {
+    log.warn(`error response HTTP ${String(response.status)} had no JSON body`, error);
     body = null;
   }
   if (body !== null && typeof body === "object") {
@@ -144,6 +158,14 @@ export const REQUEST_TIMEOUT_MS = 10_000;
 export const CSRF_HEADER = "X-Hullbreach-Web";
 
 // frob:ticket 01M2KR6R362BWF543KBR5PHHZC
+let unauthorizedHandler: (() => void) | null = null;
+
+// frob:doc docs/index.md#session-expiry
+/** Registers the one callback apiFetch runs when an authenticated (non-/auth) request comes back 401, i.e. the session expired; pass null to unregister. */
+export function onUnauthorized(handler: (() => void) | null): void {
+  unauthorizedHandler = handler;
+}
+
 // frob:ticket 01M4GS9A33TBP96SJ646TZCHZ0
 // frob:doc docs/index.md#auth-api-client-and-the-register-page
 /** fetch() with the session cookie (credentials: include), the CSRF header and an AbortController timeout; a timeout rejects with an ApiError of status 0; other network failures propagate unchanged. */
@@ -157,12 +179,16 @@ export async function apiFetch(
     controller.abort();
   }, timeoutMs);
   try {
-    return await fetch(path, {
+    const response = await fetch(path, {
       ...init,
       credentials: "include",
       headers: { ...(init.headers as Record<string, string>), [CSRF_HEADER]: "1" },
       signal: controller.signal,
     });
+    if (response.status === 401 && !path.startsWith(AUTH_BASE)) {
+      unauthorizedHandler?.();
+    }
+    return response;
   } catch (error) {
     if (controller.signal.aborted) {
       throw new ApiError(0, "request timed out");

@@ -1,5 +1,10 @@
 import { useSyncExternalStore } from "react";
+import { onUnauthorized } from "@/api/auth";
 import { fetchMe } from "@/api/me";
+import { navigate } from "@/components/navigate";
+import { createLogger } from "@/logging/logger";
+
+const log = createLogger("[session]");
 
 // frob:doc docs/index.md#session-persistence
 /** The signed-in user's session, held in memory only; token is "" when restored from the HttpOnly cookie. */
@@ -28,8 +33,9 @@ function setHint(on: boolean): void {
     } else {
       window.localStorage.removeItem(SESSION_HINT_KEY);
     }
-  } catch {
+  } catch (error) {
     // Storage blocked: fall back to always probing.
+    log.warn("session hint storage is blocked; the session probe will always run", error);
   }
 }
 
@@ -37,7 +43,8 @@ function setHint(on: boolean): void {
 function hasHint(): boolean {
   try {
     return window.localStorage.getItem(SESSION_HINT_KEY) !== null;
-  } catch {
+  } catch (error) {
+    log.warn("session hint storage is unreadable; probing anyway", error);
     return true;
   }
 }
@@ -97,8 +104,22 @@ export async function restoreSession(): Promise<boolean> {
     const me = await fetchMe("", RESTORE_TIMEOUT_MS);
     saveSession({ token: "", userId: me.id, username: me.username, role: me.role });
     return true;
-  } catch {
+  } catch (error) {
+    log.info("no session to restore from the cookie", error);
     setHint(false);
     return false;
   }
 }
+
+// frob:doc docs/index.md#session-expiry
+/** Handles a 401 on an authenticated call: drops the dead session and sends the user to /login with an "expired" message and a way back; a no-op when already signed out. */
+export function expireSession(): void {
+  if (current === null) {
+    return;
+  }
+  const back = `${window.location.pathname}${window.location.search}`;
+  clearSession();
+  navigate(`/login?expired=1&next=${encodeURIComponent(back)}`);
+}
+
+onUnauthorized(expireSession);

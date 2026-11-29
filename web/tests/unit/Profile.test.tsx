@@ -96,7 +96,7 @@ describe("Profile page", () => {
     signIn();
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(jsonResponse({ detail: "invalid or expired token" }, 401)),
+      vi.fn().mockResolvedValue(jsonResponse({ detail: "invalid or expired token" }, 403)),
     );
     render(<Profile />);
 

@@ -22,7 +22,7 @@ export function Breadcrumb({ crumbs }: { crumbs: readonly Crumb[] }) {
     <nav aria-label="Breadcrumb">
       <div className="flex flex-wrap items-center gap-x-space-8 font-mono text-font-size-12 uppercase tracking-widest text-muted">
         {trail.map((crumb, index) => (
-          <span key={crumb.label} className="flex items-center gap-space-8">
+          <span key={crumb.label} className="flex min-w-space-0 items-center gap-space-8 wrap-anywhere">
             {index > 0 ? <span aria-hidden="true">/</span> : null}
             {crumb.href !== undefined ? (
               <AppLink
@@ -79,10 +79,10 @@ export function Page({
       <div
         className={`mx-auto flex w-full ${WIDTH[width]} flex-col gap-space-24 px-space-16 py-space-32 sm:px-space-24 sm:py-space-48`}
       >
-        <div className="flex flex-col gap-space-12">
+        <div className="flex min-w-space-0 flex-col gap-space-12">
           <Breadcrumb crumbs={crumbs} />
           <h1
-            className={`font-display text-font-size-24 font-normal uppercase tracking-wider sm:text-font-size-32 ${titleClassName ?? ""}`}
+            className={`wrap-anywhere font-display text-font-size-24 font-normal uppercase tracking-wider sm:text-font-size-32 ${titleClassName ?? ""}`}
           >
             {title}
           </h1>

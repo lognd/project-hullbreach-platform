@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   deleteDesign,
   designErrorMessage,
@@ -116,6 +116,14 @@ export function Designs() {
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "error" | "ok"; text: string } | null>(null);
+  const countRef = useRef<HTMLParagraphElement>(null);
+
+  // After a delete the focused button is gone; park focus on the count line so keyboard users keep their place.
+  useEffect(() => {
+    if (notice?.tone === "ok") {
+      countRef.current?.focus();
+    }
+  }, [notice]);
 
   useEffect(() => {
     if (token === null) {
@@ -216,7 +224,11 @@ export function Designs() {
   return (
     <Page crumbs={crumbs} title="Designs" purpose={purpose} width="wide">
       <div className="flex flex-wrap items-center justify-between gap-space-12">
-        <p className="font-mono text-font-size-12 uppercase tracking-widest text-muted">
+        <p
+          ref={countRef}
+          tabIndex={-1}
+          className="font-mono text-font-size-12 uppercase tracking-widest text-muted focus:outline-none"
+        >
           {designs.length} of {MAX_DESIGNS} saved
         </p>
         {full ? (

@@ -192,7 +192,7 @@ describe("Settings", () => {
   // frob:tests web/src/pages/Settings.tsx::Settings kind="unit"
   it("rejects a username with spaces before any request", async () => {
     saveSession({ token: "tok-1", userId: "u", username: "flagship", role: "player" });
-    const fetchMock = vi.fn();
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ email: "f@example.com" }));
     vi.stubGlobal("fetch", fetchMock);
     const user = userEvent.setup();
     render(<Settings />);
@@ -202,7 +202,7 @@ describe("Settings", () => {
     await user.type(screen.getByLabelText(/current password/i), "correct-horse");
     await user.click(screen.getByRole("button", { name: /save/i }));
     expect(field).toHaveAccessibleDescription(/Spaces are not allowed/);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "PATCH")).toHaveLength(0);
   });
 });
 

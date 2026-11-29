@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError } from "@/api/auth";
+import { ApiError, errorMessage, GENERIC_ERROR } from "@/api/auth";
 import { fetchMe } from "@/api/me";
 import { fetchCatalog, purchaseItem, type Catalog, type CatalogItem } from "@/api/store";
 import { sentence } from "@/auth/rules";
@@ -10,9 +10,6 @@ import { Loading, Notice } from "@/components/Notice";
 import { Page } from "@/components/Page";
 import { EmptyState, SkeletonRows, StatTile } from "@/components/Readout";
 import { categoryLabel, formatCredits } from "@/components/storeFormat";
-
-/** Shown for any failure the server did not explain. */
-const GENERIC_ERROR = "Something went wrong. Please try again.";
 
 /** Credits a win pays out per match (docs/index.md "Currency"). */
 const WIN_PAYOUT = 50;
@@ -83,7 +80,7 @@ export function Store() {
       setState((previous) => ({
         ...previous,
         loading: false,
-        error: error instanceof ApiError ? error.detail : GENERIC_ERROR,
+        error: errorMessage(error),
       }));
     }
   }, [token, category]);
@@ -98,6 +95,9 @@ export function Store() {
     };
   }, [load]);
 
+  // Which owned skin is equipped, so its card can say so.
+  const [equippedId, setEquippedId] = useState<string | null>(null);
+
   // Balance follows the session; a failed read leaves it unknown ("--") rather than blocking the store.
   useEffect(() => {
     if (token === null) {
@@ -109,6 +109,7 @@ export function Store() {
       .then((me) => {
         if (live) {
           setBalance(me.currency);
+          setEquippedId(me.equipped_skin?.id ?? null);
         }
       })
       .catch(() => {
@@ -192,6 +193,14 @@ export function Store() {
           </ButtonLink>
         </Notice>
       )}
+      {signedIn && balance === 0 ? (
+        <Notice tone="info" role="status">
+          <span>
+            You have no credits yet. Win matches to earn {WIN_PAYOUT} each (a loss pays{" "}
+            {LOSS_PAYOUT}), then come back to spend them. You can browse everything meanwhile.
+          </span>
+        </Notice>
+      ) : null}
       <p className="m-space-0 text-font-size-14 text-muted">
         Credits are earned by playing matches: {WIN_PAYOUT} for a win and {LOSS_PAYOUT} for a
         loss. The game is not released yet, so new accounts start with none.
@@ -247,6 +256,7 @@ export function Store() {
               <ItemCard
                 key={item.id}
                 item={item}
+                equipped={item.id === equippedId}
                 buy={
                   signedIn
                     ? {

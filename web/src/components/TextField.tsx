@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 // frob:doc docs/index.md#visual-design-rules
-/** One labelled input with an optional hint and inline error, both tied to the input via aria-describedby; the error replaces the hint and sets aria-invalid. */
+/** One labelled input with an optional hint and inline error, tied to the input via aria-describedby; the hint stays visible and described beside an error (so the rule is never lost); an error sets aria-invalid. */
 export function TextField(props: {
   id: string;
   name: string;
@@ -51,18 +51,18 @@ export function TextField(props: {
         ) : null}
       </div>
       {props.error ? (
-        <p
-          id={errorId}
-          className="border-l-2 border-signal pl-space-8 text-font-size-14 text-ink"
-        >
-          <span
-            aria-hidden="true"
-            className="font-mono text-font-size-12 font-semibold uppercase tracking-widest text-signal"
-          >
-            Error{" "}
-          </span>
-          {props.error}
-        </p>
+        <div id={errorId} className="flex flex-col gap-space-4">
+          <p className="border-l-2 border-signal pl-space-8 text-font-size-14 text-ink">
+            <span
+              aria-hidden="true"
+              className="font-mono text-font-size-12 font-semibold uppercase tracking-widest text-signal"
+            >
+              Error{" "}
+            </span>
+            {props.error}
+          </p>
+          {props.hint ? <p className="text-font-size-12 text-muted">{props.hint}</p> : null}
+        </div>
       ) : props.hint ? (
         <p id={hintId} className="text-font-size-12 text-muted">
           {props.hint}

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadSession, saveSession } from "@/auth/session";
 import { Settings } from "@/pages/Settings";
-import { profileFixture } from "../fixtures/me";
+import { meFixture, profileFixture } from "../fixtures/me";
 
 /** A JSON Response, as the server would send it. */
 function jsonResponse(body: unknown, status = 200): Response {
@@ -18,16 +18,28 @@ function signIn(): void {
   saveSession({ token: "tok-1", userId: "user-1", username: "flagship", role: "player" });
 }
 
-/** Stubs fetch with one canned response and returns the mock for call assertions. */
+/** True for the page's own GET /me, which fills the "current email" hint and is not a change. */
+function isProfileRead(input: unknown, init?: RequestInit): boolean {
+  return String(input) === "/api/v1/me" && (init?.method ?? "GET") === "GET";
+}
+
+/** Stubs fetch: GET /me answers the profile, every other call gets the canned response. */
 function stubFetch(response: Response) {
-  const fetchMock = vi.fn().mockResolvedValue(response);
+  const fetchMock = vi.fn(async (input: unknown, init?: RequestInit) =>
+    isProfileRead(input, init) ? jsonResponse(meFixture) : response.clone(),
+  );
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
 
-/** Parses the JSON body of the mock's first call. */
+/** The calls that change something (everything except the profile read). */
+function writes(fetchMock: ReturnType<typeof vi.fn>): unknown[][] {
+  return fetchMock.mock.calls.filter(([input, init]) => !isProfileRead(input, init as RequestInit));
+}
+
+/** Parses the JSON body of the mock's first change call. */
 function sentBody(fetchMock: ReturnType<typeof vi.fn>): unknown {
-  const init = fetchMock.mock.calls[0][1] as RequestInit;
+  const init = writes(fetchMock)[0][1] as RequestInit;
   return JSON.parse(init.body as string);
 }
 
@@ -90,7 +102,7 @@ describe("Settings page", () => {
 
     await screen.findByText("Current password is incorrect.");
     expect(screen.getByLabelText(/current password/i)).toHaveAccessibleDescription(
-      "Current password is incorrect.",
+      /^Current password is incorrect\./,
     );
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(loadSession()?.username).toBe("flagship");
@@ -104,8 +116,7 @@ describe("Settings page", () => {
   // frob:tests web/src/pages/Settings.tsx::Settings kind="unit"
   it("refuses an email or password change without the current password and sends nothing", async () => {
     signIn();
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
+    const fetchMock = stubFetch(jsonResponse({}));
     const user = userEvent.setup();
     render(<Settings />);
 
@@ -115,7 +126,7 @@ describe("Settings page", () => {
     expect(screen.getByLabelText(/current password/i)).toHaveAccessibleDescription(
       /enter your current password/i,
     );
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(writes(fetchMock)).toHaveLength(0);
   });
 
   // frob:tests web/src/pages/Settings.tsx::Settings kind="unit"
@@ -171,8 +182,7 @@ describe("Settings page", () => {
   // frob:tests web/src/pages/Settings.tsx::Settings kind="unit"
   it("says there is nothing to change when the form is untouched", async () => {
     signIn();
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
+    const fetchMock = stubFetch(jsonResponse({}));
     const user = userEvent.setup();
     render(<Settings />);
 
@@ -182,7 +192,7 @@ describe("Settings page", () => {
     expect(note).toHaveTextContent(/nothing to change/i);
     expect(note).toHaveTextContent(/note/i);
     expect(note).not.toHaveTextContent(/error/i);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(writes(fetchMock)).toHaveLength(0);
   });
 
   // frob:tests web/src/pages/Settings.tsx::Settings kind="unit"
@@ -200,17 +210,16 @@ describe("Settings page", () => {
   // frob:tests web/src/pages/Settings.tsx::Settings kind="unit"
   it("requires the confirm step and a password before any delete request", async () => {
     signIn();
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
+    const fetchMock = stubFetch(jsonResponse({}));
     const user = userEvent.setup();
     render(<Settings />);
 
     await user.click(screen.getByRole("button", { name: /^delete account$/i }));
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(writes(fetchMock)).toHaveLength(0);
     await user.click(screen.getByRole("button", { name: /permanently delete/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/enter your password/i);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(writes(fetchMock)).toHaveLength(0);
   });
 
   // frob:tests web/src/pages/Settings.tsx::Settings kind="unit"

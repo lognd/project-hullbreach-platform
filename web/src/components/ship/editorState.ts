@@ -27,6 +27,7 @@ export type EditorAction =
   | { type: "redo" }
   | { type: "clear" }
   | { type: "load"; blocks: Block[] }
+  | { type: "replace"; blocks: Block[] }
   | { type: "dismiss" };
 
 /** Most undo steps kept. */
@@ -50,7 +51,7 @@ function commit(state: EditorState, blocks: Block[]): EditorState {
   };
 }
 
-/** The editor reducer: apply/clear/load edit, undo/redo walk history, begin/end bracket a drag. */
+/** The editor reducer: apply/clear/replace edit (undoable), load resets history, undo/redo walk history, begin/end bracket a drag. */
 export function editorReducer(state: EditorState, action: EditorAction): EditorState {
   switch (action.type) {
     case "begin":
@@ -97,6 +98,8 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       return state.blocks.length === 0 ? state : commit({ ...state, stroke: false }, []);
     case "load":
       return initialEditor(action.blocks);
+    case "replace":
+      return commit({ ...state, stroke: false }, action.blocks);
     case "dismiss":
       return { ...state, notice: null };
   }

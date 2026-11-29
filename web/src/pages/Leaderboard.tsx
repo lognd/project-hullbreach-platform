@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError } from "@/api/auth";
+import { errorMessage } from "@/api/auth";
 import {
   fetchLeaderboard,
   type LeaderboardEntry,
@@ -97,9 +97,7 @@ export function Leaderboard() {
         ...previous,
         loading: false,
         error:
-          error instanceof ApiError
-            ? error.detail
-            : "Something went wrong. Please try again.",
+          errorMessage(error),
       }));
     }
   }, [token]);
@@ -165,7 +163,9 @@ export function Leaderboard() {
     }
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
-      stop();
+      if (timer !== null) {
+        clearInterval(timer);
+      }
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [token]);

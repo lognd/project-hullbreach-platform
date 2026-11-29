@@ -106,8 +106,16 @@ function Actions({ item, buy }: { item: CatalogItem; buy: BuyControls | null }) 
 
 // frob:ticket 01M2H5T1242JFMB5A03JSDP5KP
 // frob:doc docs/index.md#store-page
-/** One catalog card: preview, name, category, price, an Owned tag, and the buy flow (null `buy` means signed out). */
-export function ItemCard({ item, buy }: { item: CatalogItem; buy: BuyControls | null }) {
+/** One catalog card: preview, name, category, price, Owned and Equipped tags, and the buy flow (null `buy` means signed out). */
+export function ItemCard({
+  item,
+  buy,
+  equipped = false,
+}: {
+  item: CatalogItem;
+  buy: BuyControls | null;
+  equipped?: boolean;
+}) {
   return (
     <li className="flex min-w-space-0 flex-col gap-space-12 border border-line bg-panel p-space-16">
       <div className="flex items-start gap-space-12">
@@ -123,11 +131,18 @@ export function ItemCard({ item, buy }: { item: CatalogItem; buy: BuyControls | 
         <span className="font-mono text-font-size-16 font-semibold tabular-nums text-ink">
           {formatCredits(item.price)}
         </span>
-        {item.owned ? (
-          <span className="border border-accent px-space-8 py-space-4 font-mono text-font-size-12 uppercase tracking-widest text-accent">
-            Owned
-          </span>
-        ) : null}
+        <div className="flex flex-wrap gap-space-8">
+          {item.owned ? (
+            <span className="border border-accent px-space-8 py-space-4 font-mono text-font-size-12 uppercase tracking-widest text-accent">
+              Owned
+            </span>
+          ) : null}
+          {item.owned && equipped ? (
+            <span className="border border-ink px-space-8 py-space-4 font-mono text-font-size-12 uppercase tracking-widest text-ink">
+              Equipped
+            </span>
+          ) : null}
+        </div>
       </div>
       <Actions item={item} buy={buy} />
       {buy?.error != null ? (

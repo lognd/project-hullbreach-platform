@@ -109,10 +109,15 @@ export function place(blocks: readonly Block[], x: number, y: number, type: stri
   const placed: Block = { x, y, type, mods: 0 };
   next = [...next, placed];
   if (next.length > MAX_BLOCKS && next.length > blocks.length) {
+    const needsCore = !blocks.some((block) => block.type === CORE_TYPE) && type !== CORE_TYPE;
     return {
       ok: false,
       blocks: unchanged,
-      reason: `Block limit reached: a design holds at most ${MAX_BLOCKS} blocks.`,
+      reason: `Block limit reached: a design holds at most ${MAX_BLOCKS} blocks.${
+        needsCore
+          ? " Your ship still needs a Core: erase a block to make room, then place the Core."
+          : ""
+      }`,
     };
   }
   if (totalCost(next) > MAX_POINTS && totalCost(next) > totalCost(blocks)) {

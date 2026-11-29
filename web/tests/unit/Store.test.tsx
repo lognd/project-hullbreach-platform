@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearSession, saveSession } from "@/auth/session";
@@ -43,6 +43,7 @@ function balanceText(): string | null {
 }
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/");
   clearSession();
 });
 
@@ -341,24 +342,23 @@ describe("Store page: buying", () => {
 
   // frob:ticket 01M2H5T129NG0XCDSDSKV6PFT9
   // frob:tests web/src/pages/Store.tsx::Store kind="unit"
-  it("tells the player to log in again on 401 and on any other failure gives a generic line", async () => {
+  it("sends the player to log in on 401 and on any other failure gives a generic line", async () => {
     const user = userEvent.setup();
-    let status = 401;
+    let status = 500;
     await renderSignedIn({
       "POST /api/v1/store/purchase": () => jsonResponse({ detail: "nope" }, status),
     });
     await user.click(screen.getByRole("button", { name: "Buy Skin 0" }));
     await user.click(screen.getByRole("button", { name: "Confirm purchase of Skin 0" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Your session has expired. Log in again to buy.",
-    );
-
-    status = 500;
-    await user.click(screen.getByRole("button", { name: "Buy Skin 0" }));
-    await user.click(screen.getByRole("button", { name: "Confirm purchase of Skin 0" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(
       "Something went wrong. Please try again.",
     );
     expect(balanceText()).toBe("450 credits");
+
+    status = 401;
+    await user.click(screen.getByRole("button", { name: "Buy Skin 0" }));
+    await user.click(screen.getByRole("button", { name: "Confirm purchase of Skin 0" }));
+    await waitFor(() => expect(window.location.pathname).toBe("/login"));
+    expect(window.location.search).toContain("expired=1");
   });
 });

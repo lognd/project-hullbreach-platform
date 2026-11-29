@@ -45,6 +45,7 @@ function renderEditor(path: string) {
 }
 
 beforeEach(() => {
+  window.sessionStorage.clear();
   saveSession({ token: "tok-1", userId: "user-1", username: "flagship", role: "player" });
 });
 

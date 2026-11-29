@@ -81,7 +81,7 @@ describe("Header navigation", () => {
 
 describe("TextField", () => {
   // frob:tests web/src/components/TextField.tsx::TextField kind="unit"
-  it("describes the input by its hint, or by its error alone once it has one", () => {
+  it("describes the input by its hint, or by its error plus the hint once it has one", () => {
     const { rerender } = render(
       <TextField id="f" name="email" label="Email" hint="Blank keeps it." value="" error={undefined} onChange={() => {}} />,
     );
@@ -91,7 +91,7 @@ describe("TextField", () => {
     rerender(
       <TextField id="f" name="email" label="Email" hint="Blank keeps it." value="" error="Email taken." onChange={() => {}} />,
     );
-    expect(input).toHaveAccessibleDescription("Email taken.");
+    expect(input).toHaveAccessibleDescription("Email taken. Blank keeps it.");
     expect(input).toHaveAttribute("aria-invalid", "true");
   });
 });

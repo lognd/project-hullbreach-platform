@@ -27,6 +27,14 @@ export function usernameProblem(value: string): string | undefined {
   return undefined;
 }
 
+/** Returns a sentence-case message when `value` is not a plausible email (one "@" with text and a dotted domain), else undefined; shared by Register and Settings. */
+export function emailProblem(value: string): string | undefined {
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value.trim())) {
+    return "Enter a valid email address, like name@example.com.";
+  }
+  return undefined;
+}
+
 /** Returns a sentence-case message when `value` breaks the password rule, else undefined. */
 export function passwordProblem(value: string): string | undefined {
   if (value.length < PASSWORD_MIN || value.length > PASSWORD_MAX) {

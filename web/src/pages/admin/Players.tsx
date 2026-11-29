@@ -6,7 +6,7 @@ import {
   type AdminPlayer,
   type AdminPlayerDetail,
 } from "@/api/admin";
-import { ApiError } from "@/api/auth";
+import { errorMessage } from "@/api/auth";
 import { Button } from "@/components/Button";
 import { Notice } from "@/components/Notice";
 import { Page } from "@/components/Page";
@@ -15,7 +15,7 @@ import { AdminGate } from "@/pages/admin/AdminGate";
 
 /** Turns a thrown error into a user-facing sentence. */
 function message(error: unknown): string {
-  return error instanceof ApiError ? error.detail : "Something went wrong. Please try again.";
+  return errorMessage(error);
 }
 
 /** Search, detail, suspend and reinstate for one admin token. */

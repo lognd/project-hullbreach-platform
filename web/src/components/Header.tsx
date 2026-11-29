@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { logout } from "@/api/auth";
 import { clearSession, useSession, type StoredSession } from "@/auth/session";
 import { AppLink } from "@/components/AppLink";
@@ -69,9 +69,28 @@ export function Header() {
   const pathname = usePathname();
   // Below sm the links sit behind a Menu button; any route change folds them away again.
   const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const firstPath = useRef(pathname);
   useEffect(() => {
     setOpen(false);
+    // After an in-app move, put focus on <main> so keyboard and screen-reader users start at the new page, not back in the header.
+    if (pathname !== firstPath.current) {
+      document.getElementById("main")?.focus({ preventScroll: true });
+    }
   }, [pathname]);
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        menuButton.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-x-space-24 gap-y-space-4 border-b border-accent bg-paper px-space-16 py-space-4 text-ink sm:px-space-24">
@@ -85,6 +104,7 @@ export function Header() {
         Hullbreach
       </AppLink>
       <button
+        ref={menuButton}
         type="button"
         aria-expanded={open}
         aria-controls="site-nav"

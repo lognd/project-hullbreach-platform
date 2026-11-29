@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { ApiError } from "@/api/auth";
+import { ApiError, errorMessage } from "@/api/auth";
 import { fetchMatch, type MatchDetail as MatchDetailBody, type PlayerLine } from "@/api/me";
 import { useSession } from "@/auth/session";
 import { ButtonLink } from "@/components/Button";
@@ -13,7 +13,7 @@ import { SignInPrompt } from "@/components/SignInPrompt";
 type DetailState =
   | { phase: "loading" }
   | { phase: "ready"; match: MatchDetailBody }
-  | { phase: "error"; message: string };
+  | { phase: "error"; message: string; notFound: boolean };
 
 /** One player's row: name (You for the caller), outcome, rating range and change, and the counters. */
 function PlayerRow({ player }: { player: PlayerLine }) {
@@ -72,10 +72,8 @@ export function MatchDetail() {
         if (current) {
           setState({
             phase: "error",
-            message:
-              error instanceof ApiError
-                ? error.detail
-                : "Something went wrong. Please try again.",
+            message: errorMessage(error),
+            notFound: error instanceof ApiError && error.status === 404,
           });
         }
       });
@@ -135,7 +133,11 @@ export function MatchDetail() {
   }
 
   return (
-    <Page crumbs={crumbs} title="Match" purpose="One finished match in full.">
+    <Page
+      crumbs={crumbs}
+      title={state.phase === "error" && state.notFound ? "Match not found" : "Match"}
+      purpose="One finished match in full."
+    >
       {state.phase === "loading" ? (
         <Loading label="Loading match" />
       ) : (

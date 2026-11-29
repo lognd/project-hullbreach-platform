@@ -1,7 +1,14 @@
-import { useState, type FormEvent } from "react";
-import { ApiError } from "@/api/auth";
-import { deleteMe, updateMe, type UpdateMeRequest } from "@/api/me";
-import { PASSWORD_RULE, USERNAME_RULE, passwordProblem, sentence, usernameProblem } from "@/auth/rules";
+import { useEffect, useState, type FormEvent } from "react";
+import { ApiError, errorMessage } from "@/api/auth";
+import { deleteMe, fetchMe, updateMe, type UpdateMeRequest } from "@/api/me";
+import {
+  PASSWORD_RULE,
+  USERNAME_RULE,
+  emailProblem,
+  passwordProblem,
+  sentence,
+  usernameProblem,
+} from "@/auth/rules";
 import { clearSession, saveSession, useSession, type StoredSession } from "@/auth/session";
 import { Button } from "@/components/Button";
 import { FocusNotice, Notice } from "@/components/Notice";
@@ -10,6 +17,7 @@ import { navigate } from "@/components/navigate";
 import { Panel } from "@/components/Readout";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { TextField } from "@/components/TextField";
+import { useSubmitting } from "@/components/useSubmitting";
 
 /** Id of the form-level error banner, referenced by the form's aria-describedby. */
 const FORM_ERROR_ID = "settings-form-error";
@@ -36,6 +44,9 @@ function DangerZone({ session }: { session: StoredSession }) {
       setError("Enter your password to confirm deletion.");
       return;
     }
+    if (busy) {
+      return;
+    }
     setBusy(true);
     try {
       await deleteMe(session.token, password);
@@ -44,9 +55,7 @@ function DangerZone({ session }: { session: StoredSession }) {
     } catch (caught) {
       setBusy(false);
       setError(
-        caught instanceof ApiError
-          ? caught.detail
-          : "Something went wrong. Please try again.",
+        errorMessage(caught),
       );
     }
   }
@@ -97,8 +106,8 @@ function DangerZone({ session }: { session: StoredSession }) {
               onChange={setPassword}
             />
             <div className="flex flex-wrap gap-space-16">
-              <Button type="submit" variant="danger" disabled={busy}>
-                Permanently delete my account
+              <Button type="submit" variant="danger" disabled={busy} aria-busy={busy}>
+                {busy ? "Deleting..." : "Permanently delete my account"}
               </Button>
               <Button onClick={cancel} disabled={busy}>
                 Cancel
@@ -122,6 +131,24 @@ function SettingsForm({ session }: { session: StoredSession }) {
   const [saved, setSaved] = useState(false);
   const [notice, setNotice] = useState<{ tone: "info"; text: string } | null>(null);
   const [announce, setAnnounce] = useState(0);
+  const [currentEmail, setCurrentEmail] = useState<string | null>(null);
+  const { pending, run } = useSubmitting();
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchMe(session.token)
+      .then((me) => {
+        if (!cancelled) {
+          setCurrentEmail(me.email);
+        }
+      })
+      .catch(() => {
+        // The hint below falls back to "Blank keeps the current address."
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [session.token]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -152,6 +179,12 @@ function SettingsForm({ session }: { session: StoredSession }) {
         problems.username = issue;
       }
     }
+    if (payload.email !== undefined) {
+      const issue = emailProblem(payload.email);
+      if (issue !== undefined) {
+        problems.email = issue;
+      }
+    }
     if (payload.password !== undefined) {
       const issue = passwordProblem(payload.password);
       if (issue !== undefined) {
@@ -177,10 +210,14 @@ function SettingsForm({ session }: { session: StoredSession }) {
       payload.current_password = currentPassword;
     }
 
+    await run(async () => {
     try {
       const profile = await updateMe(session.token, payload);
       saveSession({ ...session, username: profile.username });
       setUsername(profile.username);
+      if (payload.email !== undefined) {
+        setCurrentEmail(payload.email);
+      }
       setEmail("");
       setPassword("");
       setCurrentPassword("");
@@ -204,6 +241,7 @@ function SettingsForm({ session }: { session: StoredSession }) {
       }
       setAnnounce((count) => count + 1);
     }
+    });
   }
 
   return (
@@ -215,6 +253,7 @@ function SettingsForm({ session }: { session: StoredSession }) {
     >
       <Panel label="Account" className="p-space-24">
         <form
+          noValidate
           onSubmit={(event) => {
             void handleSubmit(event);
           }}
@@ -246,7 +285,11 @@ function SettingsForm({ session }: { session: StoredSession }) {
               label="New email"
               type="email"
               autoComplete="email"
-              hint="Blank keeps the current address."
+              hint={
+                currentEmail !== null
+                  ? `Current email: ${currentEmail}. Leave blank to keep it.`
+                  : "Blank keeps the current address."
+              }
               value={email}
               error={fieldErrors.email}
               onChange={setEmail}
@@ -289,8 +332,8 @@ function SettingsForm({ session }: { session: StoredSession }) {
               {formError}
             </FocusNotice>
           ) : null}
-          <Button type="submit" variant="primary">
-            Save changes
+          <Button type="submit" variant="primary" disabled={pending} aria-busy={pending}>
+            {pending ? "Saving..." : "Save changes"}
           </Button>
         </form>
       </Panel>

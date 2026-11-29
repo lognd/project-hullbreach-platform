@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ApiError } from "@/api/auth";
+import { errorMessage } from "@/api/auth";
 import { fetchMe, type MeResponse } from "@/api/me";
 import { useSession } from "@/auth/session";
 import { Button, ButtonLink } from "@/components/Button";
@@ -50,9 +50,7 @@ export function Profile() {
           setState({
             status: "error",
             message:
-              error instanceof ApiError
-                ? error.detail
-                : "Something went wrong. Please try again.",
+              errorMessage(error),
           });
         }
       });

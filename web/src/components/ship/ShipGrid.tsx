@@ -77,6 +77,9 @@ function gridPath(view: Viewport): string {
   return d;
 }
 
+/** Smallest cell edge (CSS px) the editable grid is drawn at, so a finger can hit one cell; on a narrow screen the grid scrolls sideways instead of shrinking (WCAG 2.5.8 minimum target is 24). */
+export const MIN_TOUCH_CELL_PX = 24;
+
 /** Callbacks the editable grid reports to its owner. */
 export type GridHandlers = {
   /** Pointer went down: open an undo stroke. */
@@ -197,7 +200,7 @@ export function ShipGrid({
 
   return (
     <figure className="m-space-0 flex flex-col gap-space-8">
-      <div className="overflow-hidden border border-line bg-paper">
+      <div className="overflow-x-auto border border-line bg-paper">
         <svg
           ref={ref}
           viewBox={`0 0 ${cols} ${rows}`}
@@ -206,8 +209,11 @@ export function ShipGrid({
           aria-roledescription={editable ? "ship grid editor" : undefined}
           tabIndex={editable ? 0 : undefined}
           shapeRendering="crispEdges"
-          className={`block h-auto w-full select-none focus:outline-2 focus:outline-accent ${editable ? "cursor-crosshair touch-none" : ""}`}
-          style={{ aspectRatio: `${cols} / ${rows}` }}
+          className={`block h-auto w-full select-none focus:outline-2 focus:outline-accent ${editable ? "cursor-crosshair" : ""}`}
+          style={{
+            aspectRatio: `${cols} / ${rows}`,
+            ...(editable ? { minWidth: `${cols * MIN_TOUCH_CELL_PX}px`, touchAction: "pan-x pan-y" } : {}),
+          }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={endDrag}

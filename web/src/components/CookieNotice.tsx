@@ -39,7 +39,8 @@ export function CookieNotice() {
   return (
     <section
       aria-label="Cookie notice"
-      className="sticky bottom-space-0 z-overlay border-t border-line bg-paper px-space-16 py-space-8 sm:px-space-24"
+      style={{ maxHeight: "40vh" }}
+      className="sticky bottom-space-0 z-overlay overflow-y-auto border-t border-line bg-paper px-space-16 py-space-8 sm:px-space-24"
     >
       <Notice tone="info">
         <p className="m-space-0 max-w-[40rem]">

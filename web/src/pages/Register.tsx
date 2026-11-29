@@ -1,6 +1,16 @@
 import { useState, type FormEvent } from "react";
-import { ApiError, register } from "@/api/auth";
-import { PASSWORD_RULE, USERNAME_RULE, passwordProblem, sentence, usernameProblem } from "@/auth/rules";
+import { ApiError, login, register } from "@/api/auth";
+import {
+  PASSWORD_RULE,
+  USERNAME_RULE,
+  emailProblem,
+  passwordProblem,
+  sentence,
+  usernameProblem,
+} from "@/auth/rules";
+import { saveSession } from "@/auth/session";
+import { navigate } from "@/components/navigate";
+import { useSubmitting } from "@/components/useSubmitting";
 import { Button, ButtonLink } from "@/components/Button";
 import { Notice } from "@/components/Notice";
 import { Page } from "@/components/Page";
@@ -20,8 +30,15 @@ function mapValues(errors: FieldErrors): FieldErrors {
   );
 }
 
+/** Moves focus to the first input flagged aria-invalid once React has painted the errors, so keyboard and screen-reader users land on the problem. */
+function focusFirstInvalid(form: HTMLFormElement): void {
+  window.setTimeout(() => {
+    form.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
+  }, 0);
+}
+
 // frob:doc docs/index.md#auth-api-client-and-the-register-page
-/** Registration form: submits to POST /api/v1/auth/register and shows errors inline next to the offending field, or a form-level banner for a non-field error. */
+/** Registration form: submits to POST /api/v1/auth/register, signs the new user straight in, and shows errors inline next to the offending field, or a form-level banner for a non-field error. */
 export function Register() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -29,6 +46,7 @@ export function Register() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const { pending, run } = useSubmitting();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -39,8 +57,9 @@ export function Register() {
     if (usernameIssue !== undefined) {
       problems.username = usernameIssue;
     }
-    if (email.trim() === "" || !email.includes("@")) {
-      problems.email = "Enter a valid email address.";
+    const emailIssue = emailProblem(email);
+    if (emailIssue !== undefined) {
+      problems.email = emailIssue;
     }
     const passwordIssue = passwordProblem(password);
     if (passwordIssue !== undefined) {
@@ -48,11 +67,24 @@ export function Register() {
     }
     if (Object.keys(problems).length > 0) {
       setFieldErrors(problems);
+      focusFirstInvalid(event.currentTarget);
       return;
     }
+    await run(async () => {
     try {
       await register({ username, email, password });
-      setSubmitted(true);
+      try {
+        const response = await login({ username, password });
+        saveSession({
+          token: response.token,
+          userId: response.user.id,
+          username: response.user.username,
+          role: response.user.role,
+        });
+        navigate("/");
+      } catch {
+        setSubmitted(true);
+      }
     } catch (error) {
       if (error instanceof ApiError && error.fieldErrors !== undefined) {
         setFieldErrors(mapValues(error.fieldErrors));
@@ -64,6 +96,7 @@ export function Register() {
         setFormError("Something went wrong. Please try again.");
       }
     }
+    });
   }
 
   if (submitted) {
@@ -71,7 +104,7 @@ export function Register() {
       <Page
         crumbs={[{ label: "Register" }]}
         title="Registration complete"
-        purpose="Your account is ready. Log in to start climbing from 1200."
+        purpose="Your account is ready, but automatic sign-in did not work. Log in to start climbing from 1200."
         width="form"
       >
         <div>
@@ -135,8 +168,8 @@ export function Register() {
             error={fieldErrors.password}
             onChange={setPassword}
           />
-          <Button type="submit" variant="primary">
-            Register
+          <Button type="submit" variant="primary" disabled={pending} aria-busy={pending}>
+            {pending ? "Registering..." : "Register"}
           </Button>
         </form>
       </Panel>
