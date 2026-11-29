@@ -2,12 +2,13 @@
 id = "01M8MJVW8XEGVD5A847ZXF7QRW"
 title = "Designs page and block-grid ship editor"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-11-29T21:20:06Z"
-updated = "2026-11-29T21:20:09Z"
+updated = "2026-11-29T21:20:31Z"
 scope = ["web/src/pages/Designs.tsx", "web/src/pages/DesignEditor.tsx", "web/src/components/ship/**"]
 
 [[acceptance]]
