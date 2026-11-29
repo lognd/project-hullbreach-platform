@@ -4,11 +4,11 @@ title = "Strip control and bidi characters from design names"
 type = "task"
 category = "todo"
 priority = "medium"
-points = 3
+points = 2
 parent = "01M8MKK45T0VAJS0PQNX633SM3"
 reporter = "lognd"
 created = "2026-11-29T21:19:38Z"
-updated = "2026-11-29T23:09:08Z"
+updated = "2026-11-29T23:17:21Z"
 labels = ["good-first"]
 scope = ["src/hullbreach_server/api/designs.py", "tests/unit/test_designs.py"]
 
