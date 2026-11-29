@@ -40,9 +40,9 @@ class NotReadyResponse(BaseModel):
 
 # frob:tests tests/unit/test_api.py::test_health_reports_ok_and_version
 # frob:doc docs/index.md#public-api
-@router.api_route(
+@router.head("/health", include_in_schema=False)  # one operation id per route
+@router.get(
     "/health",
-    methods=["GET", "HEAD"],
     response_model=HealthResponse,
     summary="Liveness probe",
 )
