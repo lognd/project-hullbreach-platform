@@ -1,0 +1,6 @@
+kind = "criterion"
+op = "add"
+text = "given an administrator, when they manage items, players and matches through the admin API, then the actions are authorized, validated and recorded"
+at = "2026-11-29T21:18:35Z"
+actor = "lognd"
+rev = 1
