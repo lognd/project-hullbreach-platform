@@ -8,8 +8,7 @@ points = 5
 parent = "01M8MMC6YX83H49T09PGD9HKP3"
 reporter = "lognd"
 created = "2026-11-29T21:46:30Z"
-updated = "2026-11-29T21:46:30Z"
-labels = ["good-first"]
+updated = "2026-11-29T22:10:14Z"
 scope = ["src/hullbreach_server/app/hardening.py", "tests/unit/test_hardening.py", "docs/index.md", "design/hullbreach.grmb"]
 
 [[acceptance]]
