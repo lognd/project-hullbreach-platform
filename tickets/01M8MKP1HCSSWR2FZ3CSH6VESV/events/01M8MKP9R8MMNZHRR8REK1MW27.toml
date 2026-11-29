@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-29T21:34:24Z"
+digest = "1496b4c3db1fae148b8200a4bbd0aa234804c30a9370d88e223201f5bfe6d330"
+exit_code = 0
+head = "66c705fc37754fff33968f6207c6e2fb6358d4ec"
+inline = """
+.............                                                            [100%]
+13 passed in 4.08s
+"""
+passed = true
+provider = "pytest"
+ref = "tests/unit/test_error_messages.py"
+size = 99
+status = "measured"
+test_count = 13
+tests_digest = "d394ae99b0a9b8978fd5d78299c6c61f2171a6078ec081832907c78edc0c5932"
+at = "2026-11-29T21:34:24Z"
+actor = "lognd"
+rev = 1
