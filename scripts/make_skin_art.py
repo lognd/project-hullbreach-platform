@@ -4,8 +4,11 @@ WHY: the shop needs one preview per skin item and the game needs matching
 32x32 sprites; recoloring one CC0 source keeps the art consistent and the
 licensing trivial (see CREDITS.md).
 
-Usage: python scripts/make_skin_art.py SOURCE_DIR GAME_SKINS_DIR WEB_ITEMS_DIR
-SOURCE_DIR holds player_ship.png (scrittl, CC0).
+Usage: python scripts/make_skin_art.py SOURCE_DIR
+SOURCE_DIR holds player_ship.png (scrittl, CC0). Output locations are fixed
+relative to this repository so no command-line value reaches a write path:
+the web previews go to web/public/items and the game sprites go to the
+sibling game checkout's Assets/Art/Skins.
 """
 
 from __future__ import annotations
@@ -17,6 +20,12 @@ from pathlib import Path
 from PIL import Image
 
 log = logging.getLogger("make_skin_art")
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+WEB_ITEMS_DIR = REPO_ROOT / "web" / "public" / "items"
+GAME_SKINS_DIR = (
+    REPO_ROOT.parent / "project-hullbreach-game" / "Assets" / "Art" / "Skins"
+)
 
 SIZE = 32
 PREVIEW_SCALE = 4
@@ -153,21 +162,23 @@ def _trail_sprite(base: str) -> Image.Image:
     return im
 
 
-def _write(img: Image.Image, game_dir: Path, web_dir: Path, slug: str) -> None:
+def _write(img: Image.Image, kind: str, slug: str) -> None:
     """Save the native 32x32 sprite for the game and a scaled web preview."""
+    game_dir = GAME_SKINS_DIR / kind
     game_dir.mkdir(parents=True, exist_ok=True)
-    web_dir.mkdir(parents=True, exist_ok=True)
+    WEB_ITEMS_DIR.mkdir(parents=True, exist_ok=True)
     img.save(game_dir / f"{slug}.png")
-    img.resize((SIZE * PREVIEW_SCALE,) * 2, Image.NEAREST).save(web_dir / f"{slug}.png")
+    preview = img.resize((SIZE * PREVIEW_SCALE,) * 2, Image.NEAREST)
+    preview.save(WEB_ITEMS_DIR / f"{slug}.png")
     log.info("wrote %s", slug)
 
 
 def main(argv: list[str]) -> int:
     """Generate every hull, weapon and trail skin; return a process exit code."""
-    if len(argv) != 4:
-        log.error("usage: make_skin_art.py SOURCE_DIR GAME_SKINS_DIR WEB_ITEMS_DIR")
+    if len(argv) != 2:
+        log.error("usage: make_skin_art.py SOURCE_DIR")
         return 2
-    source, game, web = Path(argv[1]), Path(argv[2]), Path(argv[3])
+    source = Path(argv[1])
     ship_path = source / "player_ship.png"
     if not ship_path.is_file():
         log.error("missing source sprite %s", ship_path)
@@ -175,11 +186,11 @@ def main(argv: list[str]) -> int:
     ship = Image.open(ship_path)
     gun = _gun_sprite()
     for slug, base in HULL.items():
-        _write(_gradient_map(ship, base), game / "hull", web, slug)
+        _write(_gradient_map(ship, base), "hull", slug)
     for slug, base in WEAPON.items():
-        _write(_gradient_map(gun, base), game / "weapon", web, slug)
+        _write(_gradient_map(gun, base), "weapon", slug)
     for slug, base in TRAIL.items():
-        _write(_trail_sprite(base), game / "trail", web, slug)
+        _write(_trail_sprite(base), "trail", slug)
     log.info("done: %d sprites", len(HULL) + len(WEAPON) + len(TRAIL))
     return 0
 
