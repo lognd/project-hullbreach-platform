@@ -2,12 +2,13 @@
 id = "01M8MK4E4NKZXS492M0B9H263P"
 title = "Fix browser UX audit findings across settings, store, titles and navigation"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T21:24:46Z"
-updated = "2026-11-29T21:24:47Z"
+updated = "2026-11-29T21:25:45Z"
 scope = ["web/src/**", "web/tests/unit/UxFixes.test.tsx"]
 
 [[acceptance]]
