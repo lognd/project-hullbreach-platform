@@ -2,12 +2,13 @@
 id = "01M8MK6RGKDB5JPD2FWF08TXGC"
 title = "Fix void-match crash, voided match detail, username squatting, weak passwords and ignored config"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T21:26:02Z"
-updated = "2026-11-29T21:26:03Z"
+updated = "2026-11-29T21:26:27Z"
 scope = ["src/hullbreach_server/**", "tests/unit/**"]
 
 [[acceptance]]
