@@ -160,12 +160,14 @@ jobs:
       - name: frob ticket doctor
         run: frob ticket doctor
 
-      # COV004 reads per-language reports under .frob/coverage, which are
-      # git-ignored and so absent from a fresh checkout; produce them here.
-      - name: frob test (coverage)
+      # COV004 reads per-language lcov reports under .frob/coverage, which
+      # are git-ignored and so absent from a fresh checkout; write them here.
+      - name: coverage reports for frob
         run: |
-          source .venv/bin/activate
-          frob test --all
+          mkdir -p .frob/coverage
+          uv run --locked pytest tests/ -n auto -q --cov=src --cov-report=lcov:.frob/coverage/python.info
+          npm run test:coverage -- --coverage.reporter=lcovonly --coverage.reportsDirectory=.frob/coverage/js-raw
+          mv .frob/coverage/js-raw/lcov.info .frob/coverage/javascript.info
 
       - name: frob check
         run: |
