@@ -1,5 +1,7 @@
 # Picking up work
 
+Status: current
+
 Sprint 1 (accounts, sessions, roles, the page shell) landed as PRs #6
 through #29. Everything after that is open and is meant to be split across
 the team. This page is the map: where the open work is, how to claim a
@@ -174,7 +176,8 @@ column as it was.
   jobs green.
 - Every new public symbol carries a `frob:tests` line pointing at a test.
 - Every new endpoint or component has a paragraph in `docs/index.md`
-  linked from its code with a `frob:doc docs/index.md#anchor` directive.
+  linked from its code with a `frob:doc` directive that names the page and
+  the paragraph's heading anchor.
 - The ticket's acceptance criteria are bound as evidence: run
   `frob test --base main`, then bind each criterion with
   `frob ticket evidence add` (see its `--help`).

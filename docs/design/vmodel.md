@@ -1,5 +1,7 @@
 # Sprint-1 V-model (`design/vmodel.grmb`)
 
+Status: current
+
 The V-model ties each requirement to the tests that verify it. It lives in
 `design/vmodel.grmb`, a fragment (`part of hullbreach_sprint1;`) pulled into
 the root model with `use "vmodel.grmb";` from `design/hullbreach.grmb`.
@@ -47,10 +49,13 @@ process and network use of the ops package, scripts and the test suite.
 ## Known tool friction
 
 grimble 0.532.0 reports MDL012 on every `kind test` vmodel and asks for
-`verified_by SEL;` on the `verifies` target, but its parser rejects
-`verified_by` inside a `vmodel`. The `kind test` spelling is the only one
-that binds a runnable today, so the MDL012 errors are left in place
-rather than hiding the tests. Switch the spelling when the parser accepts it.
+`verified_by SEL;` on the `verifies` target, but its parser reads
+`verified_by` inside a `vmodel` as an `evidence` clause and rejects it
+(MDL000). The `kind test` spelling is the only one that binds a runnable
+today, so each test vmodel carries
+`accept MDL012 because="...";`, a clause-form exception naming this reason.
+Remove the clauses and switch the spelling when the parser accepts
+`verified_by` on an artifact vmodel.
 
 ## Maintaining it
 

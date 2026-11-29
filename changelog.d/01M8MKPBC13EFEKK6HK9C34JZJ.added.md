@@ -1,0 +1,1 @@
+Shop and profile cards show the equipped state, a zero-credit shop notice, clearer equip labels, a current-email hint in Settings, Escape closes the mobile menu, larger footer tap targets, and a compact cookie banner.

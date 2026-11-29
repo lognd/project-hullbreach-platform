@@ -1,6 +1,8 @@
 # Sprint 1 system design (milestone 0.1.0)
 
-Status: design accepted before implementation. This document is the spec
+Status: current
+
+Design accepted before implementation. This document is the spec
 for T-0006, T-0007, T-0008, T-0010, T-0012, T-0015, T-0016, T-0017, T-0019,
 T-0020, T-0021, T-0023, T-0024, T-0026, T-0028, T-0044. Ticket bodies are
 thin by design; their acceptance criteria are binding, this document is how

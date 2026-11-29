@@ -1,5 +1,7 @@
 # hullbreach_server
 
+Status: current
+
 The platform API for Project Hullbreach. It owns everything that is not
 time-critical: accounts, token sessions and account deletion, ELO, match
 history, stats and the leaderboard, matchmaking queue, the item catalog,
@@ -203,7 +205,8 @@ Username lookup is case-insensitive. A failed-login rate limiter guards
 every attempt: `reserve_login_attempt` atomically checks the limit and
 records the attempt under one lock; `clear_failed_logins` (on success)
 undoes it. State is an in-process `dict[str, deque[datetime]]` keyed by
-lower-cased username (`HULLBREACH_LOGIN_RATE_LIMIT_MAX`/
+the pair (client address, lower-cased username), so an attacker cannot lock
+a victim out from another address (`HULLBREACH_LOGIN_RATE_LIMIT_MAX`/
 `_WINDOW_SECONDS`, default 5 attempts / 60 seconds). A key exists only
 while it holds in-window attempts and at most 10,000 usernames are
 tracked (expired keys are swept first, then the oldest is evicted), so
@@ -538,6 +541,23 @@ errors: [{field, detail}]}`; input values are never echoed. Malformed JSON
   `WWW-Authenticate: Bearer`.
 - Login limiter is keyed on username plus client address, so an attacker
   cannot lock a victim out from another address.
+- Public vs authenticated: `GET /leaderboard` and the catalog routes need no
+  token and carry no security requirement in OpenAPI. `GET /auth/session` is
+  for game servers only (`X-Server-Key`), not players.
+- `DELETE /me/equipped` is idempotent (204 whether or not a skin was
+  equipped); a database failure is a 503 with the unified error body, never
+  a 500.
+- A malformed id in a URL (`/designs/abc`, `/matches/abc`) is a 404 in the
+  unified shape, not a 422. A form-encoded body gets a human 422 message.
+- `X-Frame-Options: DENY` is sent on every response.
+
+### Error shape
+
+Every non-2xx API body is `{detail, field, errors: [{field, detail}]}`;
+`field` is null when no single field is to blame. `api/errors.py`
+`error_content` builds it for designs, store, and `/me` routes; the
+validation handler builds it for 422s. Messages are written for people and
+never echo the submitted value.
 - Security headers on every response: `X-Content-Type-Options: nosniff`,
   `Referrer-Policy`, a restrictive API `Content-Security-Policy`, and
   `Cache-Control: no-store` on auth responses.
@@ -946,11 +966,45 @@ Validation mirrors `BlockGridDesign.cs`: `version` must be 1 (422 on
 `mods` 0..255, a non-empty `type` string, no two blocks on one cell, no
 unknown keys, nesting of at most 6. The compact JSON text may be at most
 1048576 characters; larger is a 413 whose detail names that limit. A player
-may keep 50 designs; the 51st create is a 409. Errors are `{detail, field}`.
+may keep 50 designs; the 51st create is a 409. Errors use the unified
+[error shape](#error-shape).
 The server does not check block type names or connectivity; the game owns
 those. The service returns typani `Result[T, DesignError]` and the router
 maps `DesignError.kind` to the status. The `designs` table is created by
 `f1b6c2d8a3e5_create_designs_table.py`.
+
+### Session expiry
+
+When any non-auth request answers 401, `apiFetch` calls the handler set with
+`onUnauthorized`. `auth/session.ts` registers `expireSession`, which (only if
+signed in) records the current path, clears the in-memory session, and goes
+to `/login?expired=1&next=<path>`. The login page shows "Your session
+expired" and, after a good login, returns to `next` (same-site paths only).
+Unsaved design edits survive: the editor mirrors dirty edits to
+`sessionStorage` (`hullbreach.design-draft.<id|new>`, layouts only, never a
+token, INV-006) and offers to restore them.
+
+### Double-submit guard
+
+`components/useSubmitting.ts` returns `{pending, run(task)}`. `run` ignores a
+second call while one is in flight (a ref guard, so it holds before React
+re-renders), and forms disable the submit button, set `aria-busy`, and show
+a verb such as "Registering...". Register, Login, Settings, and the design
+editor Save use it.
+
+### Design editor behaviour
+
+The editor grid keeps a fixed viewport while blocks are placed, so it never
+resizes under the pointer; on narrow screens it scrolls sideways with a
+24 px minimum cell, and a tap places a block (touch drag scrolls). Back asks
+before discarding unsaved edits and a `beforeunload` guard covers tab
+close. Starter replaces the grid through an undoable action. The first Save
+of a new design navigates to `/designs/:id`. Save is disabled with a
+visible reason (`saveBlocker`), the name field shows `n/64`, a block legend
+lists each block, its cost, and its purpose, and reaching the block limit
+without a Core says the ship still needs one. After a delete on the list
+page focus moves to the count line. An unknown design or match id shows a
+styled "not found" state.
 
 ### Ship designs page
 

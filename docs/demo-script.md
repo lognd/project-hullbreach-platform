@@ -1,5 +1,7 @@
 # Demo script (about 5 minutes)
 
+Status: current
+
 A timed run-of-show for the front-end-to-back-end demo: a browser on the
 left, the server console on the right, a third terminal for the "game
 server". The plain checklist and troubleshooting live in the
