@@ -303,7 +303,7 @@ node ci_pipeline : trusted {
 // -------------------------------------------------------------------
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
-// frob:doc docs/design/vmodel.md
+// frob:doc docs/design/vmodel.md#ownership-and-edges-added-with-it
 node project_docs : trusted {
   kind component;
   owns "docs/**";
@@ -315,7 +315,7 @@ node project_docs : trusted {
 }
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
-// frob:doc docs/design/vmodel.md
+// frob:doc docs/design/vmodel.md#ownership-and-edges-added-with-it
 node invariant_ledger : trusted {
   kind component;
   // INV-001..INV-007: the security and robustness invariants and their
@@ -324,7 +324,7 @@ node invariant_ledger : trusted {
 }
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
-// frob:doc docs/design/vmodel.md
+// frob:doc docs/design/vmodel.md#ownership-and-edges-added-with-it
 node design_model : trusted {
   kind component;
   // This model: design/hullbreach.grmb and its fragments.
@@ -734,7 +734,7 @@ flow f_database_url_to_db : hullbreach_server_root -> hullbreach_server_db {
 // -------------------------------------------------------------------
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
-// frob:doc docs/design/vmodel.md
+// frob:doc docs/design/vmodel.md#ownership-and-edges-added-with-it
 flow f_root_to_ops : hullbreach_server_root -> hullbreach_ops {
   producer "src/hullbreach_server/__main__.py";
   consumer "src/hullbreach_ops/cli.py";
@@ -744,7 +744,7 @@ flow f_root_to_ops : hullbreach_server_root -> hullbreach_ops {
 }
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
-// frob:doc docs/design/vmodel.md
+// frob:doc docs/design/vmodel.md#ownership-and-edges-added-with-it
 flow f_api_to_services : hullbreach_server_api -> hullbreach_server_services {
   producer "src/hullbreach_server/api/matches.py";
   consumer "src/hullbreach_server/services/matches.py";
@@ -754,7 +754,7 @@ flow f_api_to_services : hullbreach_server_api -> hullbreach_server_services {
 }
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
-// frob:doc docs/design/vmodel.md
+// frob:doc docs/design/vmodel.md#ownership-and-edges-added-with-it
 flow f_services_to_db : hullbreach_server_services -> hullbreach_server_db {
   producer "src/hullbreach_server/services/matches.py";
   consumer "src/hullbreach_server/db/models/match.py";
@@ -764,7 +764,7 @@ flow f_services_to_db : hullbreach_server_services -> hullbreach_server_db {
 }
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
-// frob:doc docs/design/vmodel.md
+// frob:doc docs/design/vmodel.md#ownership-and-edges-added-with-it
 flow f_services_to_auth : hullbreach_server_services -> hullbreach_server_auth {
   producer "src/hullbreach_server/services/account_deletion.py";
   consumer "src/hullbreach_server/auth/passwords.py";
@@ -774,7 +774,7 @@ flow f_services_to_auth : hullbreach_server_services -> hullbreach_server_auth {
 }
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
-// frob:doc docs/design/vmodel.md
+// frob:doc docs/design/vmodel.md#ownership-and-edges-added-with-it
 flow f_services_to_rating : hullbreach_server_services -> hullbreach_server_rating {
   producer "src/hullbreach_server/services/matches.py";
   consumer "src/hullbreach_server/rating/elo.py";
@@ -784,7 +784,7 @@ flow f_services_to_rating : hullbreach_server_services -> hullbreach_server_rati
 }
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
-// frob:doc docs/design/vmodel.md
+// frob:doc docs/design/vmodel.md#ownership-and-edges-added-with-it
 flow f_services_to_logging : hullbreach_server_services -> hullbreach_server_logging {
   producer "src/hullbreach_server/services/matches.py";
   consumer "src/hullbreach_server/logging/logger.py";
@@ -794,7 +794,7 @@ flow f_services_to_logging : hullbreach_server_services -> hullbreach_server_log
 }
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
-// frob:doc docs/design/vmodel.md
+// frob:doc docs/design/vmodel.md#ownership-and-edges-added-with-it
 flow f_rating_to_logging : hullbreach_server_rating -> hullbreach_server_logging {
   producer "src/hullbreach_server/rating/elo.py";
   consumer "src/hullbreach_server/logging/logger.py";
@@ -804,7 +804,7 @@ flow f_rating_to_logging : hullbreach_server_rating -> hullbreach_server_logging
 }
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
-// frob:doc docs/design/vmodel.md
+// frob:doc docs/design/vmodel.md#ownership-and-edges-added-with-it
 flow f_app_to_auth : hullbreach_server_app -> hullbreach_server_auth {
   producer "src/hullbreach_server/app/app.py";
   consumer "src/hullbreach_server/auth/sessions.py";
@@ -814,7 +814,7 @@ flow f_app_to_auth : hullbreach_server_app -> hullbreach_server_auth {
 }
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
-// frob:doc docs/design/vmodel.md
+// frob:doc docs/design/vmodel.md#ownership-and-edges-added-with-it
 flow f_ops_to_logging : hullbreach_ops -> hullbreach_server_logging {
   producer "src/hullbreach_ops/context.py";
   consumer "src/hullbreach_server/logging/logger.py";
@@ -824,7 +824,7 @@ flow f_ops_to_logging : hullbreach_ops -> hullbreach_server_logging {
 }
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
-// frob:doc docs/design/vmodel.md
+// frob:doc docs/design/vmodel.md#ownership-and-edges-added-with-it
 flow f_ops_to_db : hullbreach_ops -> hullbreach_server_db {
   producer "src/hullbreach_ops/dbstate.py";
   consumer "src/hullbreach_server/db/engine.py";
@@ -834,7 +834,7 @@ flow f_ops_to_db : hullbreach_ops -> hullbreach_server_db {
 }
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
-// frob:doc docs/design/vmodel.md
+// frob:doc docs/design/vmodel.md#ownership-and-edges-added-with-it
 flow f_ops_to_auth : hullbreach_ops -> hullbreach_server_auth {
   producer "src/hullbreach_ops/demo.py";
   consumer "src/hullbreach_server/auth/passwords.py";
@@ -844,7 +844,7 @@ flow f_ops_to_auth : hullbreach_ops -> hullbreach_server_auth {
 }
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
-// frob:doc docs/design/vmodel.md
+// frob:doc docs/design/vmodel.md#ownership-and-edges-added-with-it
 flow f_ops_to_services : hullbreach_ops -> hullbreach_server_services {
   producer "src/hullbreach_ops/demo.py";
   consumer "src/hullbreach_server/services/matches.py";
@@ -854,7 +854,7 @@ flow f_ops_to_services : hullbreach_ops -> hullbreach_server_services {
 }
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
-// frob:doc docs/design/vmodel.md
+// frob:doc docs/design/vmodel.md#ownership-and-edges-added-with-it
 flow f_ops_to_app : hullbreach_ops -> hullbreach_server_app {
   producer "src/hullbreach_ops/settings.py";
   consumer "src/hullbreach_server/app/config.py";
@@ -864,7 +864,7 @@ flow f_ops_to_app : hullbreach_ops -> hullbreach_server_app {
 }
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
-// frob:doc docs/design/vmodel.md
+// frob:doc docs/design/vmodel.md#ownership-and-edges-added-with-it
 flow f_tests_to_services : test_suite -> hullbreach_server_services {
   producer "tests/unit/admin_fakes.py";
   consumer "src/hullbreach_server/services/matches.py";
@@ -874,7 +874,7 @@ flow f_tests_to_services : test_suite -> hullbreach_server_services {
 }
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
-// frob:doc docs/design/vmodel.md
+// frob:doc docs/design/vmodel.md#ownership-and-edges-added-with-it
 flow f_tests_to_rating : test_suite -> hullbreach_server_rating {
   producer "tests/unit/test_elo.py";
   consumer "src/hullbreach_server/rating/elo.py";
@@ -884,7 +884,7 @@ flow f_tests_to_rating : test_suite -> hullbreach_server_rating {
 }
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
-// frob:doc docs/design/vmodel.md
+// frob:doc docs/design/vmodel.md#ownership-and-edges-added-with-it
 flow f_tests_to_ops : test_suite -> hullbreach_ops {
   producer "tests/unit/ops_fakes.py";
   consumer "src/hullbreach_ops/settings.py";
@@ -894,7 +894,7 @@ flow f_tests_to_ops : test_suite -> hullbreach_ops {
 }
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
-// frob:doc docs/design/vmodel.md
+// frob:doc docs/design/vmodel.md#ownership-and-edges-added-with-it
 flow f_tests_to_browser : test_suite -> browser {
   producer "web/tests/fixtures/leaderboard.ts";
   consumer "web/src/api/leaderboard.ts";
