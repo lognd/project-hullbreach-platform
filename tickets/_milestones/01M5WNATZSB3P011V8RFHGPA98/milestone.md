@@ -4,7 +4,7 @@ version = "0.2.0-demo"
 goal = "Adopted release 0.2.0-demo"
 state = "released"
 created = "2026-10-26T17:50:03Z"
-updated = "2026-11-29T21:18:35Z"
+updated = "2026-11-29T21:18:36Z"
 
 [[criteria]]
 text = "given a logged-in player with currency, when they browse the store and buy an item, then the balance is debited, the item appears in inventory and can be equipped"
@@ -12,5 +12,9 @@ bound = false
 
 [[criteria]]
 text = "given an administrator, when they manage items, players and matches through the admin API, then the actions are authorized, validated and recorded"
+bound = false
+
+[[criteria]]
+text = "given the game client, when it signs in with a bearer token and joins the matchmaking queue, then it is paired by rating window and assigned a server"
 bound = false
 +++
