@@ -7,12 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T21:20:40Z"
-updated = "2026-11-29T21:24:30Z"
+updated = "2026-11-29T21:24:33Z"
 scope = ["design/vmodel.grmb", "docs/design/vmodel.md"]
 
 [[acceptance]]
 text = "given the platform repository, when the V-model is read, then design/vmodel.grmb holds the model and docs/design/vmodel.md describes it"
-bound = false
+bound = true
 +++
 
 Shipped on the polish branch; ticket filed after the fact so its changelog fragment names a ledger ticket.
