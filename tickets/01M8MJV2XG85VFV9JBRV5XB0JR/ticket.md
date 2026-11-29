@@ -2,13 +2,14 @@
 id = "01M8MJV2XG85VFV9JBRV5XB0JR"
 title = "Log in automatically after registration"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 2
 parent = "01M8MKK265YSVD89RYV9D36VC0"
 reporter = "lognd"
 created = "2026-11-29T21:19:40Z"
-updated = "2026-11-29T21:33:02Z"
+updated = "2026-11-29T21:35:07Z"
 labels = ["good-first"]
 scope = ["web/src/pages/Register.tsx", "web/tests/unit/Register.test.tsx"]
 
