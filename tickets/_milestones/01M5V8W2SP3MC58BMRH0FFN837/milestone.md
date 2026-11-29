@@ -3,8 +3,9 @@ id = "01M5V8W2SP3MC58BMRH0FFN837"
 version = "0.1.0-demo"
 goal = "Adopted release 0.1.0-demo"
 state = "released"
+epics = ["01M2H5T104B4HY0X1B5KX80SJ7"]
 created = "2026-10-26T04:53:02Z"
-updated = "2026-11-29T21:18:32Z"
+updated = "2026-11-29T21:18:36Z"
 
 [[criteria]]
 text = "given a clean checkout, when the platform is started against a central database, then migrations apply, the readiness endpoint reports the database connected and the seed command loads the catalog and first admin"
