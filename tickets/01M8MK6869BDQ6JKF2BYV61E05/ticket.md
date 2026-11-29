@@ -12,7 +12,7 @@ scope = ["src/hullbreach_server/app/**", "src/hullbreach_server/auth/**", "tests
 
 [[acceptance]]
 text = "given the hardened API, when invalid, oversized or abusive requests arrive, then the unified 422 shape, security headers, 413 and per-client login limit apply"
-bound = false
+bound = true
 +++
 
 Shipped on the polish branch; ticket filed after the fact so its changelog fragment names a ledger ticket.
