@@ -1,0 +1,10 @@
+kind = "create"
+title = "E15 Post-demo hardening and UX follow-ups"
+type = "epic"
+category = "todo"
+priority = "medium"
+labels = ["milestone:0.3.0"]
+body = "Follow-up work found by the blind UX and robustness testing of the demo build (second round). Each child is a concrete, separately shippable item that the polish pass did not cover."
+at = "2026-11-29T21:19:17Z"
+actor = "lognd"
+rev = 1
