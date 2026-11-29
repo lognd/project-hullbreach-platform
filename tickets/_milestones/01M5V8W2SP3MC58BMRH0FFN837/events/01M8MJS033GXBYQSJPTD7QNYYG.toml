@@ -1,0 +1,6 @@
+kind = "criterion"
+op = "add"
+text = "given a new visitor, when they register, log in, view and edit their profile and log out, then every step succeeds against the API with the documented validation errors"
+at = "2026-11-29T21:18:31Z"
+actor = "lognd"
+rev = 1

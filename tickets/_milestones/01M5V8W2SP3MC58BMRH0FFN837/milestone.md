@@ -9,4 +9,8 @@ updated = "2026-11-29T21:18:31Z"
 [[criteria]]
 text = "given a clean checkout, when the platform is started against a central database, then migrations apply, the readiness endpoint reports the database connected and the seed command loads the catalog and first admin"
 bound = false
+
+[[criteria]]
+text = "given a new visitor, when they register, log in, view and edit their profile and log out, then every step succeeds against the API with the documented validation errors"
+bound = false
 +++
