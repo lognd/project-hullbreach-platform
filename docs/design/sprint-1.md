@@ -775,3 +775,11 @@ already flagged separately by TICK009 as too broad) is IN_PROGRESS and
 covers every file under `tickets/`, so any new ticket file reads as
 carrying T-0003's unfinished work. Fixing this is narrowing T-0003's
 scope, which belongs to whoever owns T-0003.
+
+**V-model and ownership.** `design/vmodel.grmb` (see `docs/design/vmodel.md`)
+adds a five-level V-model with `runnable` selectors bound to real tests.
+The model also gained nodes for `services/`, `rating/`, `hullbreach_ops`,
+ops scripts, web public assets, CI, docs, invariants, design and project
+config, so every tracked file is owned (SYS001), plus `attr local` flows
+for the import edges between them and `producer`/`consumer` bindings on
+every flow.

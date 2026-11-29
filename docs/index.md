@@ -530,6 +530,29 @@ matches yet, only the `match_id` echo above. The logic is
 `services/matchmaking.py::MatchmakingQueue`, a thread-safe class with an
 injectable clock; the routes are in `api/matchmaking.py`.
 
+## API hardening and error contract
+
+- Errors: every validation failure (422) is `{detail: str, field: str,
+errors: [{field, detail}]}`; input values are never echoed. Malformed JSON
+  gives 422 "request body is not valid JSON". Auth 401s carry
+  `WWW-Authenticate: Bearer`.
+- Login limiter is keyed on username plus client address, so an attacker
+  cannot lock a victim out from another address.
+- Security headers on every response: `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy`, a restrictive API `Content-Security-Policy`, and
+  `Cache-Control: no-store` on auth responses.
+- Config: `session_cookie_secure` (unset = Secure unless a dev/localhost
+  origin) and `max_body_bytes` (default 2 MiB; larger bodies get 413).
+- `PATCH /me` without `current_password` is 422. Usernames starting with
+  `deleted-` are reserved. Passwords must meet the strength rules at
+  registration and on change.
+- Voiding a match restores the prior ratings; suspended or deleted users
+  are rejected by the admin rating endpoints.
+- `GET /docs` and `/openapi.json` redirect to the real `/api/v1` paths. An
+  unknown catalog category is 422. Collection endpoints keep their existing
+  wrappers (some bare lists, some `{items: [...]}`); this is deliberate to
+  avoid breaking the web app and game client.
+
 ## Web frontend
 
 The React app under `web/` is the player-facing site: landing page, cookie
@@ -679,6 +702,19 @@ authenticates; `bearerHeaders("")` sends no header). On 401, a timeout or an
 unreachable server it stays signed out and the app renders normally. There is
 no cross-tab sync. In dev the vite proxy keeps `/api` same-origin, so the
 cookie needs no CORS.
+
+To keep anonymous visitors from logging a 401 on every page, `saveSession`
+writes a non-secret flag `hullbreach.session-hint` (value `1`, exported as
+`SESSION_HINT_KEY`) to `localStorage` and `clearSession` removes it.
+`restoreSession` makes no request when the flag is absent, and clears it
+when the probe fails. The flag is not a token (INV-006 still holds) and is
+listed on the cookie policy page. Every page has a "Skip to content" link
+as the first tab stop (it targets `main#main`, the `Page` landmark). The
+header logo is a plain link to `/`; below `sm` a Menu button
+(`aria-expanded`, `aria-controls="site-nav"`) collapses the nav and it
+closes on navigation. The cookie notice is a compact sticky bottom bar.
+Page names are one per page across nav, title and heading (Matches,
+Settings).
 
 ### Auth API client and the register page
 
@@ -916,6 +952,32 @@ those. The service returns typani `Result[T, DesignError]` and the router
 maps `DesignError.kind` to the status. The `designs` table is created by
 `f1b6c2d8a3e5_create_designs_table.py`.
 
+### Ship designs page
+
+The web app builds and views the designs above. `/designs` (signed in,
+else the sign-in prompt) lists the caller's designs as cards: a pixel
+thumbnail, name, block count, updated time, Open, and Delete with an inline
+confirm step; the list holds at most 50 designs and the New design button
+is replaced by a limit note at 50. Thumbnails need the design body, which the
+list lacks, so the page fetches each design with at most four requests in
+flight. `/designs/new` and `/designs/:id` render `pages/DesignEditor.tsx`:
+an SVG grid (`components/ship/ShipGrid.tsx`; y grows upward, Core drawn with
+a heavy cyan ring, block types told apart by letter and fill), a palette
+with costs, an Erase tool, Undo/Redo/Clear, a Starter ship, a name field
+(1..64), live Points x/60 and Blocks x/40 readouts and an issues list. Save
+POSTs on `/designs/new` and then moves to the new id, or PUTs on an existing
+design; server errors show their `detail` (the 409 limit included). A saved
+design opens read-only until Edit is pressed. Pointer drag is one undo step;
+keyboard: arrows move the cursor, Enter or Space places, Delete or Backspace
+erases, Ctrl/Cmd+Z undoes, Ctrl/Cmd+Y or Shift+Z redoes.
+
+The game rules (Core 0, Hull 1, Armor 3, Thruster 4, Cannon 5, Fin 2,
+RetroThruster 3; 60 points; 40 blocks; exactly one Core) live in
+`components/ship/grid.ts` and mirror `Hullbreach.Builder`; the server does
+not enforce them, so the editor only allows saving a design that passes
+them. `api/designs.ts` is the client; `components/ship/editorState.ts` is
+the undo/redo reducer. Actions log under the `[designs]` console tag.
+
 ### Player API client and the profile page
 
 `web/src/api/me.ts` is the client for the signed-in player's own
@@ -961,6 +1023,16 @@ and Balance. The primary action is "View match history". Loading shows
 request is an error `Notice` with Try again.
 
 ### Account settings page
+
+Settings and Register show the username and password rules under their
+fields before any submit (`web/src/auth/rules.ts`: username 3-32 letters,
+digits, `_`, `.`, `-`, no spaces; password 8-128) and validate them
+client-side. Server field errors are sentence-cased. The field is labelled
+"Username". The result notice sits directly above Save and takes focus
+(`FocusNotice`); "Nothing to change." is a neutral info note, and Delete
+account uses the `danger` Button variant. Login adds a hint when the name
+looks like an email address and a note that password reset is not
+available yet.
 
 `web/src/pages/Settings.tsx` is routed at `/settings` and edits the
 signed-in player's display name (the username), email and password through
@@ -1052,6 +1124,15 @@ confirm the browser-to-backend-to-database link (ticket
 `f_ready` are not yet re-pointed; `/api/v1/health` has no web caller.
 
 ### Store page
+
+The currency is named "credits" (`storeFormat.ts`): balance, prices and
+the confirm line carry the unit. Categories are humanized ("Cockpit
+decal"), a search box filters the items by name, and a line under the
+balance says credits are earned by playing matches. Buy is disabled with
+"Need N credits more" when the balance is short. Each card shows a 64x64
+`image-rendering: pixelated` preview from `preview_url` or
+`web/public/items/<slug>.png`, falling back to the category initial on a
+load error.
 
 `web/src/pages/Store.tsx` is routed at `/store` and is public to browse. It
 lists the catalog through `fetchCatalog` in `web/src/api/store.ts`:
@@ -1311,3 +1392,7 @@ network can call it.
 config, CLI, auth contracts, web routing, and a per-acceptance-criterion
 test plan. `design/hullbreach.grmb` is its checked companion model
 (nodes, flows, and secrets for the same target architecture).
+
+`docs/design/vmodel.md` describes the V-model in `design/vmodel.grmb`:
+five paired levels from requirements to unit tests, each requirement
+(including INV-001 to INV-007) bound to real tests.

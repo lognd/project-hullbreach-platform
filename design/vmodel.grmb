@@ -1,0 +1,430 @@
+grimble = "2";
+part of hullbreach_sprint1;
+
+// The Sprint-1 V-model (docs/design/vmodel.md): five paired levels, each
+// requirement-side artifact verified by test-side vmodels whose runnables
+// resolve to real tests. frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+
+vmodel req_auth_session {
+  kind artifact;
+  level requirements;
+  ref "docs/index.md#auth-sessions";
+}
+vmodel t_auth_session {
+  kind test;
+  level customer_test;
+  runnable "tests/unit/test_auth_login.py::test_login_valid_credentials_returns_200_with_token_and_user";
+  runnable "tests/unit/test_auth_login.py::test_login_wrong_password_returns_401";
+  runnable "tests/unit/test_auth_register.py::test_register_valid_request_returns_201_with_player_defaults";
+  runnable "tests/unit/test_auth_logout.py::test_logout_revokes_token_so_it_is_rejected_afterward";
+  runnable "web/tests/unit/Login.test.tsx::[Login page > submits login with username and password fields]";
+  verifies req_auth_session;
+}
+
+vmodel req_account_settings {
+  kind artifact;
+  level requirements;
+  ref "docs/index.md#account-settings-page";
+}
+vmodel t_account_settings {
+  kind test;
+  level customer_test;
+  runnable "tests/unit/test_me_edit.py::test_patch_me_username_changes_without_current_password";
+  runnable "tests/unit/test_me_edit.py::test_patch_me_email_with_wrong_current_password_returns_403";
+  runnable "web/tests/unit/Settings.test.tsx::[Settings page > sends only the changed email and current password, then confirms]";
+  verifies req_account_settings;
+}
+
+vmodel req_account_deletion {
+  kind artifact;
+  level requirements;
+  ref "docs/index.md#player-api";
+}
+vmodel t_account_deletion {
+  kind test;
+  level customer_test;
+  runnable "tests/unit/test_me_delete.py::test_delete_me_anonymizes_and_keeps_match_history";
+  verifies req_account_deletion;
+}
+
+vmodel req_store_currency {
+  kind artifact;
+  level requirements;
+  ref "docs/index.md#store";
+}
+vmodel t_store_currency {
+  kind test;
+  level customer_test;
+  runnable "tests/unit/test_store_purchase.py::test_purchase_debits_and_grants_together";
+  runnable "tests/unit/test_store_purchase.py::test_double_purchase_charges_once";
+  runnable "tests/unit/test_currency.py::test_recorded_match_pays_both_players";
+  runnable "web/tests/unit/Store.test.tsx::[Store page: buying > posts the purchase, marks the item owned and updates the balance]";
+  verifies req_store_currency;
+}
+
+vmodel req_catalog {
+  kind artifact;
+  level requirements;
+  ref "docs/index.md#catalog";
+}
+vmodel t_catalog {
+  kind test;
+  level customer_test;
+  runnable "tests/unit/test_catalog.py::test_catalog_is_public_and_lists_seeded_items";
+  verifies req_catalog;
+}
+
+vmodel req_matches_rating {
+  kind artifact;
+  level requirements;
+  ref "docs/index.md#matches";
+}
+vmodel t_matches_rating {
+  kind test;
+  level customer_test;
+  runnable "tests/unit/test_matches_record.py::test_post_match_records_match_stats_and_rates_both_players";
+  runnable "tests/unit/test_leaderboard.py::test_public_ordered_by_rating";
+  runnable "tests/unit/test_matchmaking.py::test_two_players_within_100_get_same_match";
+  runnable "web/tests/unit/Leaderboard.test.tsx::[Leaderboard page > lists the players by rank with ELO and matches, with no token for a visitor]";
+  verifies req_matches_rating;
+}
+
+vmodel req_game_server_keys {
+  kind artifact;
+  level requirements;
+  ref "docs/index.md#game-server-keys";
+}
+vmodel t_game_server_keys {
+  kind test;
+  level customer_test;
+  runnable "tests/unit/test_server_keys.py::test_missing_key_returns_401";
+  runnable "tests/unit/test_server_keys.py::test_wrong_key_returns_401";
+  runnable "tests/unit/test_auth_game.py::test_session_endpoint_returns_player_id_and_role_for_valid_token";
+  verifies req_game_server_keys;
+}
+
+vmodel req_admin_console {
+  kind artifact;
+  level requirements;
+  ref "docs/index.md#admin-api";
+}
+vmodel t_admin_console {
+  kind test;
+  level customer_test;
+  runnable "tests/unit/test_admin_players.py::test_admin_searches_players_by_partial_username";
+  runnable "tests/unit/test_admin_items.py::test_create_edit_and_duplicate_slug";
+  runnable "web/tests/unit/AdminPlayers.test.tsx::[AdminPlayers page > lets an admin search and suspend a player with a reason]";
+  verifies req_admin_console;
+}
+
+vmodel req_ship_designs {
+  kind artifact;
+  level requirements;
+  ref "docs/index.md#ship-designs";
+}
+vmodel t_ship_designs {
+  kind test;
+  level customer_test;
+  runnable "tests/unit/test_designs.py::test_create_then_get_roundtrips_the_design";
+  verifies req_ship_designs;
+}
+
+vmodel req_operability {
+  kind artifact;
+  level requirements;
+  ref "docs/index.md#operator-scripts-and-the-doctor";
+}
+vmodel t_operability {
+  kind test;
+  level customer_test;
+  runnable "tests/unit/test_ops_doctor.py::test_registry_ids_are_unique_and_needs_come_first";
+  runnable "tests/unit/test_ops_demo.py::test_ensure_env_writes_a_filled_env_once";
+  runnable "tests/unit/test_ops_smoke.py::test_smoke_walks_the_whole_account_flow";
+  verifies req_operability;
+}
+
+vmodel req_inv_001_login_timing {
+  kind artifact;
+  level requirements;
+  ref "invariants/INV-001.md";
+}
+vmodel t_inv_001_login_timing {
+  kind test;
+  level customer_test;
+  runnable "tests/unit/test_auth_login.py::test_unknown_username_still_runs_one_password_verification";
+  verifies req_inv_001_login_timing;
+}
+
+vmodel req_inv_002_bounded_input {
+  kind artifact;
+  level requirements;
+  ref "invariants/INV-002.md";
+}
+vmodel t_inv_002_bounded_input {
+  kind test;
+  level customer_test;
+  runnable "tests/unit/test_auth_login.py::test_oversize_login_fields_return_422_and_store_nothing";
+  runnable "tests/unit/test_auth_login.py::test_failed_attempt_store_drops_empty_keys_and_is_bounded";
+  verifies req_inv_002_bounded_input;
+}
+
+vmodel req_inv_003_log_forging {
+  kind artifact;
+  level requirements;
+  ref "invariants/INV-003.md";
+}
+vmodel t_inv_003_log_forging {
+  kind test;
+  level customer_test;
+  runnable "tests/unit/test_auth_login.py::test_login_log_line_cannot_be_forged_by_a_newline_username";
+  runnable "tests/unit/test_logging.py::test_sanitize_for_log_escapes_control_characters_and_caps_length";
+  runnable "tests/unit/test_logging_events.py::test_access_line_cannot_be_forged_through_the_path";
+  verifies req_inv_003_log_forging;
+}
+
+vmodel req_inv_004_cors {
+  kind artifact;
+  level requirements;
+  ref "invariants/INV-004.md";
+}
+vmodel t_inv_004_cors {
+  kind test;
+  level customer_test;
+  runnable "tests/unit/test_app.py::test_wildcard_and_non_http_cors_origins_are_rejected";
+  runnable "tests/unit/test_app.py::test_cors_allows_only_the_api_methods_and_headers";
+  verifies req_inv_004_cors;
+}
+
+vmodel req_inv_005_db_exposure {
+  kind artifact;
+  level requirements;
+  ref "invariants/INV-005.md";
+}
+vmodel t_inv_005_db_exposure {
+  kind test;
+  level customer_test;
+  runnable "tests/system/test_build.py::test_compose_publishes_postgres_on_loopback_with_no_default_password";
+  verifies req_inv_005_db_exposure;
+}
+
+vmodel req_inv_006_session_storage {
+  kind artifact;
+  level requirements;
+  ref "invariants/INV-006.md";
+}
+vmodel t_inv_006_session_storage {
+  kind test;
+  level customer_test;
+  runnable "tests/unit/test_auth_cookie.py::test_login_sets_httponly_samesite_cookie_and_still_returns_token";
+  runnable "web/tests/unit/SessionRestore.test.tsx::[session restore and request hardening > restores the session from the cookie via GET /api/v1/me with no token in storage]";
+  verifies req_inv_006_session_storage;
+}
+
+vmodel req_inv_007_ops_boundary {
+  kind artifact;
+  level requirements;
+  ref "invariants/INV-007.md";
+}
+vmodel t_inv_007_ops_boundary {
+  kind test;
+  level customer_test;
+  runnable "tests/unit/test_ops_boundary.py::test_only_the_cli_entry_point_imports_hullbreach_ops";
+  verifies req_inv_007_ops_boundary;
+}
+
+vmodel req_public_api_contract {
+  kind artifact;
+  level requirement_spec;
+  ref "docs/index.md#public-api";
+  satisfies req_auth_session;
+}
+vmodel t_public_api_contract {
+  kind test;
+  level customer_test_plan;
+  runnable "tests/unit/test_api.py::test_health_reports_ok_and_version";
+  runnable "tests/unit/test_api.py::test_ready_returns_200_when_database_reachable";
+  verifies req_public_api_contract;
+}
+
+vmodel req_auth_api_contract {
+  kind artifact;
+  level requirement_spec;
+  ref "docs/index.md#auth-api";
+  satisfies req_auth_session;
+}
+vmodel t_auth_api_contract {
+  kind test;
+  level customer_test_plan;
+  runnable "tests/unit/test_auth_cookie.py::test_cookie_authenticates_me";
+  runnable "tests/unit/test_auth_login.py::test_sixth_failed_login_attempt_in_window_returns_429";
+  verifies req_auth_api_contract;
+}
+
+vmodel req_admin_api_contract {
+  kind artifact;
+  level requirement_spec;
+  ref "docs/index.md#admin-api";
+  satisfies req_admin_console;
+}
+vmodel t_admin_api_contract {
+  kind test;
+  level customer_test_plan;
+  runnable "tests/unit/test_admin_ratings.py::test_set_rating_writes_an_admin_entry_and_changes_the_rating";
+  runnable "tests/unit/test_admin_void.py::test_void_restores_ratings_and_balances_and_hides_the_match";
+  runnable "tests/unit/test_moderation.py::test_suspended_player_login_is_403_with_the_reason";
+  verifies req_admin_api_contract;
+}
+
+vmodel req_player_api_contract {
+  kind artifact;
+  level requirement_spec;
+  ref "docs/index.md#player-api";
+  satisfies req_matches_rating;
+}
+vmodel t_player_api_contract {
+  kind test;
+  level customer_test_plan;
+  runnable "tests/unit/test_me_matches.py::test_match_page_250_each_once_newest_first";
+  runnable "tests/unit/test_me_match_detail.py::test_match_detail_shows_both_players_and_the_elo_delta";
+  verifies req_player_api_contract;
+}
+
+vmodel req_account_flow_spec {
+  kind artifact;
+  level system_spec;
+  ref "docs/index.md#auth-sessions";
+  satisfies req_auth_session;
+}
+vmodel t_account_flow_spec {
+  kind test;
+  level system_integration_test_plan;
+  runnable "tests/system/test_account_flow.py::test_account_flow_register_to_logout";
+  runnable "tests/system/test_postgres.py::test_register_login_session_round_trip";
+  verifies req_account_flow_spec;
+}
+
+vmodel req_rating_pipeline_spec {
+  kind artifact;
+  level system_spec;
+  ref "docs/index.md#elo-rating";
+  satisfies req_matches_rating;
+}
+vmodel t_rating_pipeline_spec {
+  kind test;
+  level system_integration_test_plan;
+  runnable "tests/unit/test_rating_history.py::test_second_match_starts_from_the_first_matchs_rating_after";
+  runnable "tests/unit/test_leaderboard.py::test_public_ordered_by_rating";
+  verifies req_rating_pipeline_spec;
+}
+
+vmodel req_build_and_serve_spec {
+  kind artifact;
+  level system_spec;
+  ref "docs/index.md#public-api";
+  satisfies req_operability;
+}
+vmodel t_build_and_serve_spec {
+  kind test;
+  level system_integration_test_plan;
+  runnable "tests/system/test_build.py::test_app_builds_and_serves_health";
+  runnable "tests/system/test_build.py::test_openapi_schema_is_served";
+  verifies req_build_and_serve_spec;
+}
+
+vmodel req_database_design {
+  kind artifact;
+  level system_design;
+  ref "docs/index.md#database-migrations";
+  satisfies req_store_currency;
+}
+vmodel t_database_design {
+  kind test;
+  level subsystem_integration_test_plan;
+  runnable "tests/system/test_build.py::test_db_upgrade_head_matches_declarative_metadata";
+  runnable "tests/system/test_build.py::test_migrated_users_table_enforces_role_check_and_ci_uniqueness";
+  runnable "tests/unit/test_db_engine.py::test_check_connectivity_names_host_on_unreachable_url";
+  verifies req_database_design;
+}
+
+vmodel req_web_frontend_design {
+  kind artifact;
+  level system_design;
+  ref "docs/index.md#web-frontend";
+  satisfies req_auth_session;
+}
+vmodel t_web_frontend_design {
+  kind test;
+  level subsystem_integration_test_plan;
+  runnable "web/tests/unit/Login.test.tsx::[Login page > submits login with username and password fields]";
+  runnable "web/tests/unit/Store.test.tsx::[Store page: browsing > shows name, preview, price and owned flag for every item]";
+  runnable "web/tests/unit/Designs.test.tsx::[Designs list > shows an empty state with a call to action]";
+  verifies req_web_frontend_design;
+}
+
+vmodel req_ops_package_design {
+  kind artifact;
+  level system_design;
+  ref "docs/index.md#one-command-demo";
+  satisfies req_operability;
+}
+vmodel t_ops_package_design {
+  kind test;
+  level subsystem_integration_test_plan;
+  runnable "tests/unit/test_ops_lifecycle.py::test_db_container_parses_compose_ps_lines_and_arrays";
+  runnable "tests/unit/test_ops_wipe.py::test_wipe_demo_needs_a_person_and_the_exact_volume_name";
+  runnable "tests/unit/test_ops_demo.py::test_ensure_env_uses_the_chosen_ports";
+  verifies req_ops_package_design;
+}
+
+vmodel req_elo_component {
+  kind artifact;
+  level component_design;
+  ref "docs/index.md#elo-rating";
+  satisfies req_matches_rating;
+}
+vmodel t_elo_component {
+  kind test;
+  level component_unit_test;
+  runnable "tests/unit/test_elo.py::test_equal_ratings_are_a_coin_flip";
+  verifies req_elo_component;
+}
+
+vmodel req_sessions_component {
+  kind artifact;
+  level component_design;
+  ref "docs/index.md#auth-sessions";
+  satisfies req_auth_session;
+}
+vmodel t_sessions_component {
+  kind test;
+  level component_unit_test;
+  runnable "tests/unit/test_sessions.py::test_issue_session_stores_sha256_hash_of_token";
+  runnable "tests/unit/test_passwords.py::test_verify_against_dummy_hash_always_returns_false";
+  verifies req_sessions_component;
+}
+
+vmodel req_matchmaking_component {
+  kind artifact;
+  level component_design;
+  ref "docs/index.md#matchmaking-queue";
+  satisfies req_matches_rating;
+}
+vmodel t_matchmaking_component {
+  kind test;
+  level component_unit_test;
+  runnable "tests/unit/test_matchmaking.py::test_two_players_within_100_get_same_match";
+  verifies req_matchmaking_component;
+}
+
+vmodel req_logging_component {
+  kind artifact;
+  level component_design;
+  ref "invariants/INV-003.md";
+  satisfies req_inv_003_log_forging;
+}
+vmodel t_logging_component {
+  kind test;
+  level component_unit_test;
+  runnable "tests/unit/test_logging.py::test_sanitize_for_log_escapes_control_characters_and_caps_length";
+  verifies req_logging_component;
+}

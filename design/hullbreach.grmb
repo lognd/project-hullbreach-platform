@@ -41,6 +41,8 @@ grimble = "2";
 // frob:doc docs/design/sprint-1.md#9-grimble-model-designhullbreachgrmb
 module hullbreach_sprint1;
 
+use "vmodel.grmb";
+
 // -------------------------------------------------------------------
 // External callers (foreign: outside our control once code ships to them)
 // -------------------------------------------------------------------
@@ -52,6 +54,9 @@ node browser : foreign {
   // executing in an environment the player can inspect, tamper with,
   // or replay from -- untrusted the same way any client is.
   owns "web/src/**";
+  owns "web/index.html";
+  owns "web/tailwind.config.ts";
+  owns "web/tailwind.theme.json";
   may net.connect at "web/src/api/auth.ts" because="the register/login/logout fetch calls to the platform API";
   // GAP: v1 `may "client_storage" via "web/src/auth/session.ts"` has no v2
   // atom (MDL016); not enforced. web/src/auth/session.ts's
@@ -111,7 +116,11 @@ node hullbreach_server_root : trusted {
   kind component;
   owns "src/hullbreach_server/__init__.py";
   owns "src/hullbreach_server/__main__.py";
+  owns "src/hullbreach_server/py.typed";
   may process.env at "src/hullbreach_server/__main__.py::main" because="main exports the operator-supplied config env (v1 grant was env.write)";
+  may fs.read at "src/hullbreach_server/__main__.py::_db_seed" because="db seed reads seed_items.json from the package";
+  may fs.read at "src/hullbreach_server/__main__.py::main" because="the db subcommands load seed_items.json and the ops subcommands read project files";
+  may net.connect at "src/hullbreach_server/__main__.py::main" because="the ops subcommands (doctor, smoke) probe local ports through hullbreach_ops";
   // Secret database_url (v1 `secret`): issued by this node; lifetime 180 d is
   // the operational rotation policy of HULLBREACH_DATABASE_URL (an
   // operator-rotated credential in an env var / secret manager, not
@@ -132,6 +141,7 @@ node hullbreach_server_root : trusted {
 node hullbreach_server_app : trusted {
   kind component;
   owns "src/hullbreach_server/app/**";
+  may fs.read at "src/hullbreach_server/app/**" because="get_logger loads logging/config.toml once at import, so every module that takes a module logger transitively reads that file";
   may net.listen at "src/hullbreach_server/app/app.py::App.__call__" because="the ASGI app is the server's listening surface";
   may process.env at "src/hullbreach_server/app/config.py::AppConfig.from_external" because="config is read from the environment once at startup";
 }
@@ -140,6 +150,7 @@ node hullbreach_server_app : trusted {
 node hullbreach_server_api : trusted {
   kind component;
   owns "src/hullbreach_server/api/**";
+  may fs.read at "src/hullbreach_server/api/**" because="get_logger loads logging/config.toml once at import, so every module that takes a module logger transitively reads that file";
   // v1 waiver REL200:f_api_to_auth (ticket T-0100): T-0020 landed the real
   // POST /auth/login call site, but that is a per-call, not a model-declared
   // flow timeout attr -- proving it formally is T-0100's follow-up work.
@@ -152,9 +163,8 @@ node hullbreach_server_api : trusted {
 node hullbreach_server_auth : trusted {
   kind component;
   owns "src/hullbreach_server/auth/**";
-  may process.env at "src/hullbreach_server/auth/sessions.py::_session_ttl_seconds" because="session TTL is operator-configurable";
-  may process.env at "src/hullbreach_server/auth/sessions.py::_login_rate_limit_max" because="login rate limit is operator-configurable";
-  may process.env at "src/hullbreach_server/auth/sessions.py::_login_rate_limit_window_seconds" because="login rate-limit window is operator-configurable";
+  may fs.read at "src/hullbreach_server/auth/**" because="get_logger loads logging/config.toml once at import, so every module that takes a module logger transitively reads that file";
+  may env.read at "src/hullbreach_server/auth/sessions.py::_parse_positive_int" because="session TTL, login rate limit and its window are operator-configurable environment variables (HULLBREACH_SESSION_TTL_SECONDS and friends)";
   // Secret session_token (v1 `secret`): issued here, lifetime 14 d, revoke 1 s.
   attr session_token_lifetime = 14 d;
   attr session_token_revoke = 1 s;
@@ -185,6 +195,8 @@ node hullbreach_server_auth : trusted {
 node hullbreach_server_db : trusted {
   kind component;
   owns "src/hullbreach_server/db/**";
+  may fs.read at "src/hullbreach_server/db/**" because="get_logger loads logging/config.toml once at import, so every module that takes a module logger transitively reads that file";
+  owns "alembic.ini";
   // GAP: v1 `may "sql" via "src/hullbreach_server/db/engine.py::check_connectivity"`
   // has no v2 atom (MDL016); not enforced.
   may fs.read at "src/hullbreach_server/db/seed.py::_load_seed_items" because="seed items are loaded from disk";
@@ -204,6 +216,144 @@ node hullbreach_server_db : trusted {
 node hullbreach_server_logging : trusted {
   kind component;
   owns "src/hullbreach_server/logging/**";
+  may fs.read at "src/hullbreach_server/logging/logger.py::_init" because="the one place logging/config.toml is read";
+}
+
+// -------------------------------------------------------------------
+// Domain layers added after sprint 1 (0.2.x..): the service layer that the
+// route modules delegate to, the pure Elo module, and the operator tooling.
+// -------------------------------------------------------------------
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/index.md#public-api
+node hullbreach_server_services : trusted {
+  kind component;
+  // Account deletion, admin moderation, catalog, currency ledger, ship
+  // designs, equip, leaderboard, match recording, matchmaking queue, profile
+  // and the cosmetic store: the transactional rules behind api/.
+  owns "src/hullbreach_server/services/**";
+  may fs.read at "src/hullbreach_server/services/**" because="get_logger loads logging/config.toml once at import, so every module that takes a module logger transitively reads that file";
+  attr carries = ["contact", "credentials"];
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/index.md#elo-rating
+node hullbreach_server_rating : trusted {
+  kind component;
+  // Pure Elo arithmetic (K-factor, floor, expected score); no I/O.
+  owns "src/hullbreach_server/rating/**";
+  may fs.read at "src/hullbreach_server/rating/**" because="get_logger loads logging/config.toml once at import, so every module that takes a module logger transitively reads that file";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/index.md#operator-scripts-and-the-doctor
+node hullbreach_ops : trusted {
+  kind component;
+  // Operator tooling (doctor, start/stop, demo, smoke, wipe, grant-credits).
+  // Only the CLI entry point may import it (INV-007, POL-ops-outside-server);
+  // it talks to the running stack over HTTP and through docker compose.
+  owns "src/hullbreach_ops/**";
+  may process.spawn at "src/hullbreach_ops/proc.py" because="doctor/start/stop/demo run docker compose, uv and npm as child processes (INV-007 keeps this out of request-handling code)";
+  may net.connect at "src/hullbreach_ops/probe.py" because="doctor and smoke probe the running API and web ports";
+  may net.connect at "src/hullbreach_ops/lan.py" because="finding the LAN address opens a UDP socket (no packet is sent)";
+  may fs.read at "src/hullbreach_ops/**" because="settings, .env, README link checks and diagnostic bundles read project files";
+  may fs.write at "src/hullbreach_ops/**" because="env bootstrap, run logs and the demo wipe write and delete local files";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/index.md#operator-scripts-and-the-doctor
+node ops_scripts : trusted {
+  kind component;
+  // Thin shell wrappers that bootstrap the environment, then hand off to
+  // hullbreach_ops (doctor.sh/.ps1/.cmd, the Makefile) plus one dev installer.
+  owns "doctor.sh";
+  owns "doctor.ps1";
+  owns "doctor.cmd";
+  owns "Makefile";
+  owns "scripts/**";
+  may process.spawn at "doctor.sh" because="the wrapper launches uv and the hullbreach_ops doctor";
+  may process.spawn at "scripts/install_frob_dev.sh" because="the dev installer runs uv and git";
+  may fs.write at "doctor.sh" because="the wrapper creates the virtualenv and clears stale run state";
+  may fs.write at "scripts/install_frob_dev.sh" because="the dev installer creates the local tool directory";
+  may fs.read at "doctor.sh" because="the wrapper reads the project files it bootstraps from";
+  may net.connect at "doctor.sh" because="the wrapper curls the API health endpoint and the installer's download";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/index.md#web-frontend
+node web_public : trusted {
+  kind component;
+  // Static assets copied verbatim into the web build (favicon, grid
+  // background). No code; kept separate so an asset swap never changes the
+  // browser node's capability surface.
+  owns "web/public/**";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+node ci_pipeline : trusted {
+  kind component;
+  // GitHub Actions workflow and the pull-request template.
+  owns ".github/**";
+}
+
+// -------------------------------------------------------------------
+// Documentation, invariants, the model itself and repository config:
+// owned so that SYS001 means something, and so the V-model's requirement
+// artifacts (design/vmodel.grmb) point at a real owner.
+// -------------------------------------------------------------------
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/design/vmodel.md
+node project_docs : trusted {
+  kind component;
+  owns "docs/**";
+  owns "README.md";
+  owns "CONTRIBUTING.md";
+  owns "CODE_OF_CONDUCT.md";
+  owns "SECURITY.md";
+  owns "LICENSE";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/design/vmodel.md
+node invariant_ledger : trusted {
+  kind component;
+  // INV-001..INV-007: the security and robustness invariants and their
+  // evidence; the V-model ties each to a test.
+  owns "invariants/**";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/design/vmodel.md
+node design_model : trusted {
+  kind component;
+  // This model: design/hullbreach.grmb and its fragments.
+  owns "design/**";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+node project_config : trusted {
+  kind component;
+  // Tool and package configuration: Python and npm manifests and lockfiles,
+  // linters, formatters, the frob/grimble/crunk configs, editor settings.
+  owns "pyproject.toml";
+  owns "uv.lock";
+  owns "ty.toml";
+  owns "package.json";
+  owns "package-lock.json";
+  owns "tsconfig.json";
+  owns "vite.config.ts";
+  owns "eslint.config.js";
+  owns "crunk.toml";
+  owns "frob.toml";
+  owns "grimble.toml";
+  owns ".editorconfig";
+  owns ".env.example";
+  owns ".gitattributes";
+  owns ".gitignore";
+  owns ".nvmrc";
+  owns ".prettierignore";
+  owns ".prettierrc.json";
 }
 
 // -------------------------------------------------------------------
@@ -213,6 +363,7 @@ node hullbreach_server_logging : trusted {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 node hullbreach_postgres : trusted {
   kind store;
+  owns "docker-compose.yml";
   attr managed;
 }
 
@@ -226,13 +377,18 @@ node hullbreach_postgres : trusted {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:ticket 01M2KR6R31Z48GCVFTJFCXKB89
 // frob:doc docs/design/sprint-1.md#7-test-strategy
-node tests : trusted {
+node test_suite : trusted {
   kind component;
   owns "tests/**";
   owns "web/tests/**";
   may exec at "tests/system/test_build.py" because="fresh `uv sync` smoke test spawns processes";
-  may fs.read at "tests/system/test_build.py" because="build smoke test reads project files";
-  may fs.write at "tests/unit/test_app.py" because="tmp_path config-file fixture";
+  may process.spawn at "tests/**" because="the build smoke test, the doctor wrapper test and the phone-width browser test run real child processes";
+  may fs.read at "tests/**" because="boundary and wrapper tests read project files and the ops collect test opens a zip";
+  may fs.read at "web/tests/**" because="designRules.test.ts scans the stylesheet and component sources";
+  may fs.write at "tests/**" because="tmp_path config-file fixtures and the wrapper test's fake curl script";
+  may net.connect at "tests/**" because="system tests talk to the app over loopback and ops tests call local port probes";
+  may net.connect at "web/tests/**" because="vitest tests stub and call fetch against the API client";
+  may net.listen at "tests/**" because="probe tests bind loopback sockets on free ports";
   // GAP: v1 grants with no v2 atom (MDL016), not enforced:
   //  - eval at tests/system/test_build.py
   //  - client_storage at web/tests/unit/Header.test.tsx
@@ -249,7 +405,9 @@ node tests : trusted {
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#7-test-strategy
-flow f_tests_to_root : tests -> hullbreach_server_root {
+flow f_tests_to_root : test_suite -> hullbreach_server_root {
+  producer "tests/unit/test_main.py";
+  consumer "src/hullbreach_server/__main__.py";
   label Internal;
   attr local;
   attr note = "test modules import hullbreach_server/__main__ directly";
@@ -257,7 +415,9 @@ flow f_tests_to_root : tests -> hullbreach_server_root {
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#7-test-strategy
-flow f_tests_to_app : tests -> hullbreach_server_app {
+flow f_tests_to_app : test_suite -> hullbreach_server_app {
+  producer "tests/unit/test_app.py";
+  consumer "src/hullbreach_server/app/app.py";
   label Internal;
   attr local;
   attr note = "test modules import hullbreach_server.app directly";
@@ -265,7 +425,9 @@ flow f_tests_to_app : tests -> hullbreach_server_app {
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#7-test-strategy
-flow f_tests_to_api : tests -> hullbreach_server_api {
+flow f_tests_to_api : test_suite -> hullbreach_server_api {
+  producer "tests/unit/test_api.py";
+  consumer "src/hullbreach_server/api/health.py";
   label Internal;
   attr local;
   attr note = "test modules import hullbreach_server.api.health directly";
@@ -273,7 +435,9 @@ flow f_tests_to_api : tests -> hullbreach_server_api {
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#7-test-strategy
-flow f_tests_to_logging : tests -> hullbreach_server_logging {
+flow f_tests_to_logging : test_suite -> hullbreach_server_logging {
+  producer "tests/unit/test_logging.py";
+  consumer "src/hullbreach_server/logging/logger.py";
   label Internal;
   attr local;
   attr note = "test modules import hullbreach_server.logging.* directly";
@@ -281,7 +445,9 @@ flow f_tests_to_logging : tests -> hullbreach_server_logging {
 
 // frob:ticket 01M2H5T1068D0ZRB2AZ3JNFQY4
 // frob:doc docs/design/sprint-1.md#7-test-strategy
-flow f_tests_to_db : tests -> hullbreach_server_db {
+flow f_tests_to_db : test_suite -> hullbreach_server_db {
+  producer "tests/unit/test_db_engine.py";
+  consumer "src/hullbreach_server/db/engine.py";
   label Internal;
   attr local;
   attr note = "test modules import hullbreach_server.db/.db.engine directly";
@@ -289,7 +455,9 @@ flow f_tests_to_db : tests -> hullbreach_server_db {
 
 // frob:ticket 01M2H5T10FZD12FP728D4G72FY
 // frob:doc docs/design/sprint-1.md#7-test-strategy
-flow f_tests_to_auth : tests -> hullbreach_server_auth {
+flow f_tests_to_auth : test_suite -> hullbreach_server_auth {
+  producer "tests/unit/test_passwords.py";
+  consumer "src/hullbreach_server/auth/passwords.py";
   label Internal;
   attr local;
   attr note = "test modules import hullbreach_server.auth.passwords directly";
@@ -302,6 +470,8 @@ flow f_tests_to_auth : tests -> hullbreach_server_auth {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#endpoints
 flow f_register : browser -> hullbreach_server_api {
+  producer "web/src/api/auth.ts::register";
+  consumer "src/hullbreach_server/api/auth.py::register";
   label Pii;
   attr route = "POST /api/v1/auth/register";
 }
@@ -309,6 +479,8 @@ flow f_register : browser -> hullbreach_server_api {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#endpoints
 flow f_login_web : browser -> hullbreach_server_api {
+  producer "web/src/api/auth.ts::login";
+  consumer "src/hullbreach_server/api/auth.py::login";
   label Pii;
   attr route = "POST /api/v1/auth/login";
 }
@@ -316,6 +488,7 @@ flow f_login_web : browser -> hullbreach_server_api {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#endpoints
 flow f_login_game : game_client -> hullbreach_server_api {
+  consumer "src/hullbreach_server/api/auth.py::login";
   label Pii;
   attr route = "POST /api/v1/auth/login";
 }
@@ -323,6 +496,8 @@ flow f_login_game : game_client -> hullbreach_server_api {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#endpoints
 flow f_logout : browser -> hullbreach_server_api {
+  producer "web/src/api/auth.ts::logout";
+  consumer "src/hullbreach_server/api/auth.py::logout";
   label Internal;
   attr route = "POST /api/v1/auth/logout";
 }
@@ -330,13 +505,16 @@ flow f_logout : browser -> hullbreach_server_api {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#endpoints
 flow f_session_check : game_server -> hullbreach_server_api {
+  consumer "src/hullbreach_server/api/auth.py::session";
   label Internal;
   attr route = "GET /api/v1/auth/session";
 }
 
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#fail-fast-startup-t-0006
-flow f_health : browser -> hullbreach_server_api {
+flow f_health : hullbreach_ops -> hullbreach_server_api {
+  producer "src/hullbreach_ops/checks_runtime.py";
+  consumer "src/hullbreach_server/api/health.py::health";
   label Public;
   attr route = "GET /api/v1/health";
 }
@@ -344,6 +522,8 @@ flow f_health : browser -> hullbreach_server_api {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#readiness-endpoint-t-0012
 flow f_ready : browser -> hullbreach_server_api {
+  producer "web/src/api/ready.ts::checkReady";
+  consumer "src/hullbreach_server/api/health.py::ready";
   label Public;
   attr route = "GET /api/v1/ready";
 }
@@ -351,6 +531,8 @@ flow f_ready : browser -> hullbreach_server_api {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#9-grimble-model-designhullbreachgrmb
 flow f_api_to_auth : hullbreach_server_api -> hullbreach_server_auth {
+  producer "src/hullbreach_server/api/auth.py";
+  consumer "src/hullbreach_server/auth/sessions.py";
   label Pii;
   attr note = "internal call: password/session handling";
 }
@@ -358,6 +540,8 @@ flow f_api_to_auth : hullbreach_server_api -> hullbreach_server_auth {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#9-grimble-model-designhullbreachgrmb
 flow f_auth_to_db : hullbreach_server_auth -> hullbreach_server_db {
+  producer "src/hullbreach_server/auth/sessions.py";
+  consumer "src/hullbreach_server/db/models/session.py";
   label Pii;
   attr note = "internal call: user/session persistence";
 }
@@ -365,6 +549,8 @@ flow f_auth_to_db : hullbreach_server_auth -> hullbreach_server_db {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#9-grimble-model-designhullbreachgrmb
 flow f_api_to_db : hullbreach_server_api -> hullbreach_server_db {
+  producer "src/hullbreach_server/api/health.py";
+  consumer "src/hullbreach_server/db/engine.py";
   label Internal;
   attr note = "internal call: readiness check (SELECT 1)";
 }
@@ -372,6 +558,8 @@ flow f_api_to_db : hullbreach_server_api -> hullbreach_server_db {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#9-grimble-model-designhullbreachgrmb
 flow f_db_to_postgres : hullbreach_server_db -> hullbreach_postgres {
+  producer "src/hullbreach_server/db/engine.py";
+  consumer "docker-compose.yml";
   label Pii;
   attr note = "SQL over HULLBREACH_DATABASE_URL";
 }
@@ -379,6 +567,8 @@ flow f_db_to_postgres : hullbreach_server_db -> hullbreach_postgres {
 // frob:ticket 01M2H5T1068D0ZRB2AZ3JNFQY4
 // frob:doc docs/design/sprint-1.md#9-grimble-model-designhullbreachgrmb
 flow f_db_to_app : hullbreach_server_db -> hullbreach_server_app {
+  producer "src/hullbreach_server/db/__init__.py";
+  consumer "src/hullbreach_server/app/config.py";
   label Internal;
   attr local;
   attr note = "db/__init__.py reads AppConfig.from_external() to build the engine";
@@ -387,6 +577,8 @@ flow f_db_to_app : hullbreach_server_db -> hullbreach_server_app {
 // frob:ticket 01M2H5T1068D0ZRB2AZ3JNFQY4
 // frob:doc docs/design/sprint-1.md#9-grimble-model-designhullbreachgrmb
 flow f_db_to_logging : hullbreach_server_db -> hullbreach_server_logging {
+  producer "src/hullbreach_server/db/engine.py";
+  consumer "src/hullbreach_server/logging/logger.py";
   label Internal;
   attr local;
   attr note = "db/engine.py and db/__init__.py use the module logger convention";
@@ -395,6 +587,8 @@ flow f_db_to_logging : hullbreach_server_db -> hullbreach_server_logging {
 // frob:ticket 01M2H5T108QJ1XZE5WZKK7Y5KS
 // frob:doc docs/design/sprint-1.md#seed-idempotency-and-the-items-problem-t-0008
 flow f_db_to_auth : hullbreach_server_db -> hullbreach_server_auth {
+  producer "src/hullbreach_server/db/seed.py";
+  consumer "src/hullbreach_server/auth/passwords.py";
   label Internal;
   attr local;
   attr note = "db/seed.py imports hash_password to create the first admin account";
@@ -403,6 +597,8 @@ flow f_db_to_auth : hullbreach_server_db -> hullbreach_server_auth {
 // frob:ticket 01M2H5T10K6K9M220TZJ29XJR3
 // frob:doc docs/design/sprint-1.md#9-grimble-model-designhullbreachgrmb
 flow f_auth_to_logging : hullbreach_server_auth -> hullbreach_server_logging {
+  producer "src/hullbreach_server/auth/sessions.py";
+  consumer "src/hullbreach_server/logging/logger.py";
   label Internal;
   attr local;
   attr note = "auth/sessions.py and auth/deps.py use the module logger convention";
@@ -416,6 +612,8 @@ flow f_auth_to_logging : hullbreach_server_auth -> hullbreach_server_logging {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#9-grimble-model-designhullbreachgrmb
 flow f_root_to_app : hullbreach_server_root -> hullbreach_server_app {
+  producer "src/hullbreach_server/__main__.py";
+  consumer "src/hullbreach_server/app/app.py";
   label Internal;
   attr local;
   attr note = "__main__.py imports App/AppConfig from app package";
@@ -424,6 +622,8 @@ flow f_root_to_app : hullbreach_server_root -> hullbreach_server_app {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#9-grimble-model-designhullbreachgrmb
 flow f_api_to_root : hullbreach_server_api -> hullbreach_server_root {
+  producer "src/hullbreach_server/api/health.py";
+  consumer "src/hullbreach_server/__init__.py";
   label Internal;
   attr local;
   attr note = "api/health.py imports __version__ from package root";
@@ -432,6 +632,8 @@ flow f_api_to_root : hullbreach_server_api -> hullbreach_server_root {
 // frob:ticket 01M2H5T10GG1ZY60EPCZXAF8E7
 // frob:doc docs/design/sprint-1.md#9-grimble-model-designhullbreachgrmb
 flow f_api_to_logging : hullbreach_server_api -> hullbreach_server_logging {
+  producer "src/hullbreach_server/api/auth.py";
+  consumer "src/hullbreach_server/logging/logger.py";
   label Internal;
   attr local;
   attr note = "api/auth.py uses the module logger convention";
@@ -440,6 +642,8 @@ flow f_api_to_logging : hullbreach_server_api -> hullbreach_server_logging {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#9-grimble-model-designhullbreachgrmb
 flow f_app_to_root : hullbreach_server_app -> hullbreach_server_root {
+  producer "src/hullbreach_server/app/app.py";
+  consumer "src/hullbreach_server/__init__.py";
   label Internal;
   attr local;
   attr note = "app/app.py imports __version__ from package root";
@@ -448,6 +652,8 @@ flow f_app_to_root : hullbreach_server_app -> hullbreach_server_root {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#9-grimble-model-designhullbreachgrmb
 flow f_app_to_api : hullbreach_server_app -> hullbreach_server_api {
+  producer "src/hullbreach_server/app/app.py";
+  consumer "src/hullbreach_server/api/__init__.py";
   label Internal;
   attr local;
   attr note = "app/app.py imports api_router from api package";
@@ -456,6 +662,8 @@ flow f_app_to_api : hullbreach_server_app -> hullbreach_server_api {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#9-grimble-model-designhullbreachgrmb
 flow f_app_to_logging : hullbreach_server_app -> hullbreach_server_logging {
+  producer "src/hullbreach_server/app/app.py";
+  consumer "src/hullbreach_server/logging/logger.py";
   label Internal;
   attr local;
   attr note = "app/app.py imports get_logger from logging package";
@@ -464,6 +672,8 @@ flow f_app_to_logging : hullbreach_server_app -> hullbreach_server_logging {
 // frob:ticket 01M2KR6R33VE66XY6M4Z9PQATE
 // frob:doc docs/design/sprint-1.md#fail-fast-startup-t-0006
 flow f_app_to_db : hullbreach_server_app -> hullbreach_server_db {
+  producer "src/hullbreach_server/app/app.py";
+  consumer "src/hullbreach_server/db/engine.py";
   label Internal;
   attr local;
   attr note = "app/app.py imports check_connectivity/create_db_engine from db.engine for the fail-fast startup check";
@@ -478,6 +688,8 @@ flow f_app_to_db : hullbreach_server_app -> hullbreach_server_db {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#9-grimble-model-designhullbreachgrmb
 flow f_session_token_to_browser : hullbreach_server_auth -> browser {
+  producer "src/hullbreach_server/auth/sessions.py::issue_session";
+  consumer "web/src/auth/session.ts";
   label Secret;
   attr note = "session token delivered to the web client on register/login";
 }
@@ -485,6 +697,7 @@ flow f_session_token_to_browser : hullbreach_server_auth -> browser {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#9-grimble-model-designhullbreachgrmb
 flow f_session_token_to_game_client : hullbreach_server_auth -> game_client {
+  producer "src/hullbreach_server/auth/sessions.py::issue_session";
   label Secret;
   attr note = "session token delivered to the game client on login";
 }
@@ -492,6 +705,7 @@ flow f_session_token_to_game_client : hullbreach_server_auth -> game_client {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#9-grimble-model-designhullbreachgrmb
 flow f_session_token_to_game_server : hullbreach_server_auth -> game_server {
+  producer "src/hullbreach_server/auth/sessions.py::issue_session";
   label Secret;
   attr note = "session token validity confirmed to the game server via GET /session";
 }
@@ -499,6 +713,8 @@ flow f_session_token_to_game_server : hullbreach_server_auth -> game_server {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#9-grimble-model-designhullbreachgrmb
 flow f_password_hash_to_db : hullbreach_server_auth -> hullbreach_server_db {
+  producer "src/hullbreach_server/auth/passwords.py";
+  consumer "src/hullbreach_server/db/models/user.py";
   label Secret;
   attr note = "password hash persisted for future verification";
 }
@@ -506,6 +722,184 @@ flow f_password_hash_to_db : hullbreach_server_auth -> hullbreach_server_db {
 // frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
 // frob:doc docs/design/sprint-1.md#9-grimble-model-designhullbreachgrmb
 flow f_database_url_to_db : hullbreach_server_root -> hullbreach_server_db {
+  producer "src/hullbreach_server/__main__.py";
+  consumer "src/hullbreach_server/db/__init__.py";
   label Secret;
   attr note = "database URL used by the engine to open connections";
 }
+
+// -------------------------------------------------------------------
+// Import edges added with the service layer, rating, ops tooling and the
+// vitest suite (measured with `grimble check`, SYS013; each is `attr local`).
+// -------------------------------------------------------------------
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/design/vmodel.md
+flow f_root_to_ops : hullbreach_server_root -> hullbreach_ops {
+  producer "src/hullbreach_server/__main__.py";
+  consumer "src/hullbreach_ops/cli.py";
+  label Internal;
+  attr local;
+  attr note = "__main__.py wires the ops subcommands (add_ops_commands, run_ops); the only server module allowed to import hullbreach_ops (INV-007)";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/design/vmodel.md
+flow f_api_to_services : hullbreach_server_api -> hullbreach_server_services {
+  producer "src/hullbreach_server/api/matches.py";
+  consumer "src/hullbreach_server/services/matches.py";
+  label Internal;
+  attr local;
+  attr note = "route modules delegate every transactional rule to services/";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/design/vmodel.md
+flow f_services_to_db : hullbreach_server_services -> hullbreach_server_db {
+  producer "src/hullbreach_server/services/matches.py";
+  consumer "src/hullbreach_server/db/models/match.py";
+  label Internal;
+  attr local;
+  attr note = "services read and write ORM models inside one request transaction";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/design/vmodel.md
+flow f_services_to_auth : hullbreach_server_services -> hullbreach_server_auth {
+  producer "src/hullbreach_server/services/account_deletion.py";
+  consumer "src/hullbreach_server/auth/passwords.py";
+  label Internal;
+  attr local;
+  attr note = "account deletion and suspension verify passwords and revoke sessions";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/design/vmodel.md
+flow f_services_to_rating : hullbreach_server_services -> hullbreach_server_rating {
+  producer "src/hullbreach_server/services/matches.py";
+  consumer "src/hullbreach_server/rating/elo.py";
+  label Internal;
+  attr local;
+  attr note = "record_match calls rate_match for the two-player Elo update";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/design/vmodel.md
+flow f_services_to_logging : hullbreach_server_services -> hullbreach_server_logging {
+  producer "src/hullbreach_server/services/matches.py";
+  consumer "src/hullbreach_server/logging/logger.py";
+  label Internal;
+  attr local;
+  attr note = "services use the module-logger convention and log_event";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/design/vmodel.md
+flow f_rating_to_logging : hullbreach_server_rating -> hullbreach_server_logging {
+  producer "src/hullbreach_server/rating/elo.py";
+  consumer "src/hullbreach_server/logging/logger.py";
+  label Internal;
+  attr local;
+  attr note = "rating/elo.py uses the module-logger convention";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/design/vmodel.md
+flow f_app_to_auth : hullbreach_server_app -> hullbreach_server_auth {
+  producer "src/hullbreach_server/app/app.py";
+  consumer "src/hullbreach_server/auth/sessions.py";
+  label Internal;
+  attr local;
+  attr note = "app/app.py validates the auth env at startup and formats register errors";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/design/vmodel.md
+flow f_ops_to_logging : hullbreach_ops -> hullbreach_server_logging {
+  producer "src/hullbreach_ops/context.py";
+  consumer "src/hullbreach_server/logging/logger.py";
+  label Internal;
+  attr local;
+  attr note = "ops modules use the server module-logger convention";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/design/vmodel.md
+flow f_ops_to_db : hullbreach_ops -> hullbreach_server_db {
+  producer "src/hullbreach_ops/dbstate.py";
+  consumer "src/hullbreach_server/db/engine.py";
+  label Internal;
+  attr local;
+  attr note = "doctor and demo build an engine and check migration state";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/design/vmodel.md
+flow f_ops_to_auth : hullbreach_ops -> hullbreach_server_auth {
+  producer "src/hullbreach_ops/demo.py";
+  consumer "src/hullbreach_server/auth/passwords.py";
+  label Internal;
+  attr local;
+  attr note = "demo seeding hashes demo-player passwords";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/design/vmodel.md
+flow f_ops_to_services : hullbreach_ops -> hullbreach_server_services {
+  producer "src/hullbreach_ops/demo.py";
+  consumer "src/hullbreach_server/services/matches.py";
+  label Internal;
+  attr local;
+  attr note = "demo seeding records matches through the real service";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/design/vmodel.md
+flow f_ops_to_app : hullbreach_ops -> hullbreach_server_app {
+  producer "src/hullbreach_ops/settings.py";
+  consumer "src/hullbreach_server/app/config.py";
+  label Internal;
+  attr local;
+  attr note = "ops settings reuse AppConfig.from_external";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/design/vmodel.md
+flow f_tests_to_services : test_suite -> hullbreach_server_services {
+  producer "tests/unit/admin_fakes.py";
+  consumer "src/hullbreach_server/services/matches.py";
+  label Internal;
+  attr local;
+  attr note = "test helpers drive services directly";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/design/vmodel.md
+flow f_tests_to_rating : test_suite -> hullbreach_server_rating {
+  producer "tests/unit/test_elo.py";
+  consumer "src/hullbreach_server/rating/elo.py";
+  label Internal;
+  attr local;
+  attr note = "Elo unit tests import rating.elo";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/design/vmodel.md
+flow f_tests_to_ops : test_suite -> hullbreach_ops {
+  producer "tests/unit/ops_fakes.py";
+  consumer "src/hullbreach_ops/settings.py";
+  label Internal;
+  attr local;
+  attr note = "ops tests import hullbreach_ops with injected fakes";
+}
+
+// frob:ticket 01M2KR6R2ZME84T32Z6NH0VG88
+// frob:doc docs/design/vmodel.md
+flow f_tests_to_browser : test_suite -> browser {
+  producer "web/tests/fixtures/leaderboard.ts";
+  consumer "web/src/api/leaderboard.ts";
+  label Internal;
+  attr local;
+  attr note = "vitest tests and fixtures import the web app modules";
+}
+

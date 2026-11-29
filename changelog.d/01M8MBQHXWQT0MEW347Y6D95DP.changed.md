@@ -1,0 +1,1 @@
+The grimble model now has a five-level V-model (`design/vmodel.grmb`) tying requirements and invariants INV-001 to INV-007 to real tests, explicit ownership of every tracked file, and code bindings on every flow. See `docs/design/vmodel.md`.
