@@ -7,7 +7,7 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T21:20:40Z"
-updated = "2026-11-29T21:20:40Z"
+updated = "2026-11-29T21:20:41Z"
 scope = ["design/vmodel.grmb", "docs/design/vmodel.md"]
 
 [[acceptance]]
