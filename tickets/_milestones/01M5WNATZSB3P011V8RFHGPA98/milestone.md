@@ -3,8 +3,9 @@ id = "01M5WNATZSB3P011V8RFHGPA98"
 version = "0.2.0-demo"
 goal = "Adopted release 0.2.0-demo"
 state = "released"
+epics = ["01M2H5T1205GXC7WDK3G949GYJ"]
 created = "2026-10-26T17:50:03Z"
-updated = "2026-11-29T21:18:36Z"
+updated = "2026-11-29T21:18:42Z"
 
 [[criteria]]
 text = "given a logged-in player with currency, when they browse the store and buy an item, then the balance is debited, the item appears in inventory and can be equipped"
