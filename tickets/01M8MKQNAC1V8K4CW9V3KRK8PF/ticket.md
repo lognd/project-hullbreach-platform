@@ -7,7 +7,7 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-11-29T21:35:16Z"
-updated = "2026-11-29T21:35:16Z"
+updated = "2026-11-29T21:35:17Z"
 scope = ["coverage/**"]
 
 [[acceptance]]
