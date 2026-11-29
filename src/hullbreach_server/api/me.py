@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from hullbreach_server.api.errors import error_content
 from hullbreach_server.auth import (
     AuthContext,
     ConflictResponse,
@@ -191,7 +192,9 @@ def get_my_match(
     """Return one of the caller's matches in full; 404 if unknown or not theirs."""
     result = match_detail(db, ctx.user, match_id)
     if result.is_err:
-        return JSONResponse(status_code=404, content={"detail": "match not found"})
+        return JSONResponse(
+            status_code=404, content=error_content("match not found", "match_id")
+        )
     _log.info("served match %s for user %s", match_id, ctx.user.id)
     return result.danger_ok
 
@@ -260,7 +263,7 @@ def put_equipped(
         error = result.danger_err
         return JSONResponse(
             status_code=_EQUIP_ERROR_STATUS[error.kind],
-            content={"detail": error.detail},
+            content=error_content(error.detail, "item_id"),
         )
     return result.danger_ok
 
@@ -276,7 +279,7 @@ def put_equipped(
     response_class=Response,
     responses={
         401: {"model": ErrorDetail, "description": "Token invalid"},
-        500: {"model": ErrorDetail, "description": "Store unavailable"},
+        503: {"model": ErrorDetail, "description": "Store unavailable, retry"},
     },
 )
 def delete_equipped(
@@ -287,6 +290,6 @@ def delete_equipped(
     result = unequip(db, ctx.user.id)
     if result.is_err:
         return JSONResponse(
-            status_code=500, content={"detail": result.danger_err.detail}
+            status_code=503, content={"detail": result.danger_err.detail}
         )
     return Response(status_code=204)

@@ -141,8 +141,8 @@ def _make_room(now: datetime) -> None:
 def current_time() -> datetime:
     """Return the current UTC time for the login rate limiter (one reading per attempt).
 
-    Tests freeze/advance the limiter by monkeypatching this function; session
-    issue, resolve and revoke read the clock directly.
+    Tests freeze/advance the clock by monkeypatching this function; session
+    issue, resolve and revoke read it too, so one patch controls them all.
     """
     return datetime.now(timezone.utc)
 
@@ -237,7 +237,7 @@ def issue_session(db: DBSession, user: User) -> tuple[Session, str]:
     session_row = Session(
         user_id=user.id,
         token_hash=_hash_token(token),
-        expires_at=datetime.now(timezone.utc) + timedelta(seconds=ttl),
+        expires_at=current_time() + timedelta(seconds=ttl),
     )
     db.add(session_row)
     db.commit()
@@ -260,7 +260,7 @@ def resolve_session(db: DBSession, token: str) -> Result[Session, SessionError]:
     if session_row.revoked_at is not None:
         _log.warning("session lookup failed: session %s is revoked", session_row.id)
         return Err(SessionError.Revoked)
-    if _as_aware_utc(session_row.expires_at) <= datetime.now(timezone.utc):
+    if _as_aware_utc(session_row.expires_at) <= current_time():
         _log.warning("session lookup failed: session %s is expired", session_row.id)
         return Err(SessionError.Expired)
     return Ok(session_row)
@@ -270,7 +270,7 @@ def resolve_session(db: DBSession, token: str) -> Result[Session, SessionError]:
 # frob:tests tests/unit/test_sessions.py::test_revoke_session_sets_revoked_at
 def revoke_session(db: DBSession, session_row: Session) -> None:
     """Mark `session_row` revoked (sets revoked_at) and persist it."""
-    session_row.revoked_at = datetime.now(timezone.utc)
+    session_row.revoked_at = current_time()
     db.commit()
     _log.info("revoked session %s", session_row.id)
 
@@ -279,7 +279,7 @@ def _revoke_sessions(
     db: DBSession, user: User, keep: Session | None, *, commit: bool = True
 ) -> int:
     """Revoke `user`'s live sessions except `keep`; return how many."""
-    now = datetime.now(timezone.utc)
+    now = current_time()
     query = db.query(Session).filter(
         Session.user_id == user.id, Session.revoked_at.is_(None)
     )

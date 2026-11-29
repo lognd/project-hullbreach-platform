@@ -84,6 +84,7 @@ def test_patch_me_password_without_current_password_returns_422(client) -> None:
 
 
 # frob:ticket 01M2H5T112QT3VM0NV9VXKXM6B
+# frob:tests src/hullbreach_server/auth/schemas.py::UpdateMeRequest.lowercase_email kind="unit"
 def test_patch_me_email_with_current_password_is_lowercased(client) -> None:
     """A confirmed email change is stored lower-cased."""
     _register(client, "flagship")
@@ -214,6 +215,7 @@ def test_revoke_other_sessions_keeps_only_the_given_session(db_session) -> None:
 
 
 # frob:ticket 01M2H5T112QT3VM0NV9VXKXM6B
+# frob:tests src/hullbreach_server/auth/schemas.py::UpdateMeRequest.reject_weak_password kind="unit"
 def test_patch_me_applies_the_register_password_rules(client) -> None:
     """Digits-only and username-equal passwords are refused on PATCH /me too."""
     _register(client, "flagship")
@@ -235,6 +237,7 @@ def test_patch_me_applies_the_register_password_rules(client) -> None:
 
 
 # frob:ticket 01M2H5T112QT3VM0NV9VXKXM6B
+# frob:tests src/hullbreach_server/auth/schemas.py::UpdateMeRequest.reserved_username kind="unit"
 def test_patch_me_refuses_the_reserved_deleted_username_prefix(client) -> None:
     """A rename to deleted-<anything> is a 422, so anonymised names stay unclaimable."""
     _register(client, "flagship")

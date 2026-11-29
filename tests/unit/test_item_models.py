@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-
 import pytest
 from sqlalchemy.exc import IntegrityError
 
 from hullbreach_server.db.models.inventory import InventoryEntry
 from hullbreach_server.db.models.item import DEFAULT_CATEGORY, Item
 from hullbreach_server.db.models.user import User
+from tests.unit.clock import FIXED_NOW
 
 
 def _user(db_session) -> User:
@@ -38,7 +37,7 @@ def test_inventory_is_unique_per_user_and_item(db_session) -> None:
     item = Item(slug="a", name="A", price_cents=5)
     db_session.add(item)
     db_session.commit()
-    now = datetime.now(timezone.utc)
+    now = FIXED_NOW
     db_session.add(InventoryEntry(user_id=user.id, item_id=item.id, acquired_at=now))
     db_session.commit()
 

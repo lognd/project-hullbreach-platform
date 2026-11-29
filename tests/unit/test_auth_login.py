@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import pytest
 
+from tests.unit.clock import FIXED_NOW
+
 
 # frob:ticket 01M2H5T10MG71TCQ3Q67M8TSK0
 @pytest.fixture(autouse=True)
@@ -129,7 +131,7 @@ def test_rate_limit_window_resets_after_60_seconds(client, monkeypatch) -> None:
 
     _register(client)
 
-    base_time = sessions_module.datetime.now(sessions_module.timezone.utc)
+    base_time = FIXED_NOW
     times = iter(
         [base_time + sessions_module.timedelta(seconds=i) for i in range(5)]
         + [base_time + sessions_module.timedelta(seconds=61)]

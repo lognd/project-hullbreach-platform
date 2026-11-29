@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import Any
 
 from fastapi import FastAPI
@@ -83,19 +84,20 @@ def _polish(schema: dict[str, Any]) -> dict[str, Any]:
     return schema
 
 
+def build_openapi(app: FastAPI) -> dict[str, Any]:
+    """The polished OpenAPI schema for `app`, built once and cached on the app."""
+    if app.openapi_schema is None:
+        raw = get_openapi(
+            title=app.title,
+            version=app.version,
+            description=API_DESCRIPTION,
+            routes=app.routes,
+        )
+        app.openapi_schema = _polish(raw)
+        _log.debug("openapi schema built")
+    return app.openapi_schema
+
+
 def install_openapi(app: FastAPI) -> None:
     """Make `app.openapi()` build the polished, cached schema with a description."""
-
-    def _openapi() -> dict[str, Any]:
-        if app.openapi_schema is None:
-            raw = get_openapi(
-                title=app.title,
-                version=app.version,
-                description=API_DESCRIPTION,
-                routes=app.routes,
-            )
-            app.openapi_schema = _polish(raw)
-            _log.debug("openapi schema built")
-        return app.openapi_schema
-
-    app.openapi = _openapi  # ty: ignore[invalid-assignment]
+    app.openapi = partial(build_openapi, app)  # ty: ignore[invalid-assignment]

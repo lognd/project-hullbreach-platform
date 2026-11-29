@@ -13,6 +13,7 @@ URL = "/api/v1/admin/matches"
 
 # frob:ticket 01M2H5T12CA6BAHAQ9Q4WFRQM6
 # frob:tests src/hullbreach_server/services/admin.py::void_match kind="unit"
+# frob:tests src/hullbreach_server/api/admin/matches.py::post_void kind="unit"
 def test_void_restores_ratings_and_balances_and_hides_the_match(
     client, db_session
 ) -> None:

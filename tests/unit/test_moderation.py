@@ -35,6 +35,7 @@ def test_suspended_player_login_is_403_with_the_reason(client, db_session) -> No
 
 # frob:ticket 01M2H5T12DHERRG7PFSX31A3MK
 # frob:tests src/hullbreach_server/services/admin.py::suspend_player kind="unit"
+# frob:tests src/hullbreach_server/api/admin/players.py::post_suspend kind="unit"
 def test_suspend_revokes_live_sessions_and_logs_the_action(client, db_session) -> None:
     admin, headers = admin_headers(db_session)
     target = make_user(db_session, "victim")
@@ -56,6 +57,7 @@ def test_suspend_revokes_live_sessions_and_logs_the_action(client, db_session) -
 
 # frob:ticket 01M2H5T12DHERRG7PFSX31A3MK
 # frob:tests src/hullbreach_server/services/admin.py::unsuspend_player kind="unit"
+# frob:tests src/hullbreach_server/api/admin/players.py::post_unsuspend kind="unit"
 def test_unsuspend_restores_login_and_double_suspend_conflicts(
     client, db_session
 ) -> None:

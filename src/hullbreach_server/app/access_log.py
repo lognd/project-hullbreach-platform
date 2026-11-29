@@ -59,7 +59,7 @@ class AccessLogMiddleware:
         captured = 0
         too_large = False
 
-        async def _receive() -> Message:
+        async def receive_body() -> Message:
             nonlocal captured, too_large
             message = await receive()
             if capture and message["type"] == "http.request" and not too_large:
@@ -79,7 +79,7 @@ class AccessLogMiddleware:
             await send(message)
 
         try:
-            await self._app(scope, _receive if capture else receive, _send)
+            await self._app(scope, receive_body, _send)
         finally:
             elapsed_ms = (time.perf_counter() - started) * 1000
             state = scope.get("state", {})

@@ -23,6 +23,12 @@ from hullbreach_server.auth.sessions import (
 )
 from hullbreach_server.db.models.session import Session as SessionRow
 from hullbreach_server.db.models.user import User
+from tests.unit.clock import freeze_session_clock
+
+
+def _aware(value: datetime) -> datetime:
+    """Restore UTC on a datetime SQLite read back naive."""
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
 # frob:ticket 01M2KR6R323JSYETPFJ3PAVA0S
@@ -58,13 +64,14 @@ def test_issue_session_stores_sha256_hash_of_token(db_session) -> None:
 
 
 # frob:ticket 01M2H5T10K6K9M220TZJ29XJR3
-def test_issue_session_sets_expiry_from_default_ttl(db_session) -> None:
+def test_issue_session_sets_expiry_from_default_ttl(db_session, monkeypatch) -> None:
     """A freshly issued session expires ~14 days (the default TTL) from now."""
+    now = freeze_session_clock(monkeypatch)
     user = _make_user(db_session)
     session_row, _token = issue_session(db_session, user)
 
-    expected = datetime.now(timezone.utc) + timedelta(seconds=1_209_600)
-    assert abs((session_row.expires_at - expected).total_seconds()) < 60
+    expected = now + timedelta(seconds=1_209_600)
+    assert _aware(session_row.expires_at) == expected
 
 
 # frob:ticket 01M2H5T10K6K9M220TZJ29XJR3
@@ -79,11 +86,12 @@ def test_resolve_session_succeeds_for_a_valid_token(db_session) -> None:
 
 
 # frob:ticket 01M2H5T10K6K9M220TZJ29XJR3
-def test_resolve_session_fails_for_an_expired_token(db_session) -> None:
+def test_resolve_session_fails_for_an_expired_token(db_session, monkeypatch) -> None:
     """resolve_session returns Err for a token whose expires_at is in the past."""
+    now = freeze_session_clock(monkeypatch)
     user = _make_user(db_session)
     session_row, token = issue_session(db_session, user)
-    session_row.expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+    session_row.expires_at = now - timedelta(seconds=1)
     db_session.commit()
 
     result = resolve_session(db_session, token)
@@ -92,11 +100,12 @@ def test_resolve_session_fails_for_an_expired_token(db_session) -> None:
 
 
 # frob:ticket 01M2H5T10K6K9M220TZJ29XJR3
-def test_resolve_session_fails_for_a_revoked_token(db_session) -> None:
+def test_resolve_session_fails_for_a_revoked_token(db_session, monkeypatch) -> None:
     """resolve_session returns Err for a token whose revoked_at is set."""
+    now = freeze_session_clock(monkeypatch)
     user = _make_user(db_session)
     session_row, token = issue_session(db_session, user)
-    session_row.revoked_at = datetime.now(timezone.utc)
+    session_row.revoked_at = now
     db_session.commit()
 
     result = resolve_session(db_session, token)
@@ -135,11 +144,12 @@ def test_revoke_all_sessions_revokes_every_non_revoked_session_for_user(
 
 
 # frob:ticket 01M2H5T10K6K9M220TZJ29XJR3
-def test_expired_token_returns_401(app, db_session) -> None:
+def test_expired_token_returns_401(app, db_session, monkeypatch) -> None:
     """Given an expired token, a protected route (via get_current_user) returns 401."""
+    now = freeze_session_clock(monkeypatch)
     user = _make_user(db_session)
     session_row, token = issue_session(db_session, user)
-    session_row.expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+    session_row.expires_at = now - timedelta(seconds=1)
     db_session.commit()
 
     @app.get("/__test_expired__")

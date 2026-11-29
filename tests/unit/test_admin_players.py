@@ -11,6 +11,7 @@ URL = "/api/v1/admin/players"
 
 # frob:ticket 01M2H5T12CA6BAHAQ9Q4WFRQM6
 # frob:tests src/hullbreach_server/api/admin/players.py::get_players kind="unit"
+# frob:tests src/hullbreach_server/services/admin.py::search_players kind="unit"
 def test_admin_searches_players_by_partial_username(client, db_session) -> None:
     _admin, headers = admin_headers(db_session)
     make_user(db_session, "alice_wong")
@@ -43,6 +44,7 @@ def test_player_gets_403_and_anonymous_gets_401(client, db_session) -> None:
 
 # frob:ticket 01M2H5T12CA6BAHAQ9Q4WFRQM6
 # frob:tests src/hullbreach_server/api/admin/players.py::get_player kind="unit"
+# frob:tests src/hullbreach_server/services/admin.py::player_detail kind="unit"
 def test_player_detail_and_unknown_id(client, db_session) -> None:
     _admin, headers = admin_headers(db_session)
     target = make_user(db_session, "dana")

@@ -67,6 +67,7 @@ def _db_seed(args: argparse.Namespace) -> None:
 # frob:tests tests/unit/test_main.py::test_main_runs_operator_commands
 # frob:doc docs/index.md#public-api
 def main() -> None:
+    """Console entry point: run an operator or db command, else the server."""
     load_dotenv()
     args = _build_parser().parse_args()
     if args.command in OPS_COMMANDS:

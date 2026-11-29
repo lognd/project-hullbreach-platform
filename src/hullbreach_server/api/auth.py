@@ -267,6 +267,12 @@ def logout(
     response_model=SessionInfo,
     # The key is checked first, so a key failure never reveals token validity.
     dependencies=[Depends(require_game_server)],
+    summary="Validate a player token (game servers only)",
+    description=(
+        "Server-to-server: requires a configured `X-Server-Key` header AND the "
+        "player's token as `Authorization: Bearer`. Browsers never hold a "
+        "server key; the website uses `GET /me` instead."
+    ),
     responses={
         401: {"model": ErrorDetail, "description": "Server key or token invalid"},
         503: {"model": ErrorDetail, "description": "No server keys configured"},
@@ -279,5 +285,5 @@ def session(ctx: AuthContext = Depends(get_current_user)) -> SessionInfo:
     "who is this and what can they do". The website checks its own session
     with GET /me instead, since a browser never holds a server key.
     """
-    # frob:todo 01M2H5T118CH0Q2PCGG2YF3KQN add active_skin to SessionInfo so the game client can render the equipped skin
+    # frob:todo 01M8MJV0TPHYZD30EZJDFQSS80 add active_skin to SessionInfo so the game client can render the equipped skin
     return SessionInfo(user_id=ctx.user.id, role=ctx.user.role)

@@ -17,7 +17,11 @@ from hullbreach_server.app.hardening import (
 )
 from hullbreach_server.app.openapi import install_openapi
 from hullbreach_server.auth import validate_auth_env
-from hullbreach_server.auth.register_errors import field_errors, log_failures
+from hullbreach_server.auth.register_errors import (
+    field_errors,
+    is_path_only,
+    log_failures,
+)
 from hullbreach_server.db import dispose_engine, init_engine
 from hullbreach_server.db.engine import check_connectivity
 from hullbreach_server.logging import get_logger
@@ -28,6 +32,30 @@ _log = get_logger(__name__)
 # The only methods and headers the API and its web client use (INV-004).
 _CORS_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
 _CORS_HEADERS = ["Authorization", "Content-Type", "X-Hullbreach-Web"]
+
+
+def docs_alias(request: Request) -> RedirectResponse:
+    """Send the conventional docs paths to where this API serves them."""
+    target = "/api/docs" if request.url.path == "/docs" else "/api/openapi.json"
+    return RedirectResponse(target)
+
+
+# frob:ticket 01M5XX28K491XN5RNGABW0Q5RP
+async def validation_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Uniform per-field 422 (404 for a bad URL id); never echoes input."""
+    assert isinstance(exc, RequestValidationError)
+    items = field_errors(exc.errors())
+    log_failures(items)
+    # A malformed id in the URL names nothing that exists: 404, not 422.
+    status = 404 if is_path_only(exc.errors()) else 422
+    return JSONResponse(
+        status_code=status,
+        content={
+            "detail": items[0].detail,
+            "field": items[0].field,
+            "errors": [item.model_dump() for item in items],
+        },
+    )
 
 
 # frob:tests tests/unit/test_app.py::test_create_app_returns_fastapi_with_config_attached
@@ -75,29 +103,11 @@ def create_app(cfg: AppConfig) -> FastAPI:
     app.state.cfg = cfg
     install_openapi(app)
 
-    @app.get("/docs", include_in_schema=False)
-    @app.get("/openapi.json", include_in_schema=False)
-    def _docs_alias(request: Request) -> RedirectResponse:
-        """Send the conventional docs paths to where this API serves them."""
-        target = "/api/docs" if request.url.path == "/docs" else "/api/openapi.json"
-        return RedirectResponse(target)
-
-    # frob:ticket 01M5XX28K491XN5RNGABW0Q5RP
-    @app.exception_handler(RequestValidationError)
-    async def _validation_handler(
-        request: Request, exc: RequestValidationError
-    ) -> JSONResponse:
-        """Uniform per-field 422 on every route; never echoes the submitted input."""
-        items = field_errors(exc.errors())
-        log_failures(items)
-        return JSONResponse(
-            status_code=422,
-            content={
-                "detail": items[0].detail,
-                "field": items[0].field,
-                "errors": [item.model_dump() for item in items],
-            },
-        )
+    app.add_api_route("/docs", docs_alias, methods=["GET"], include_in_schema=False)
+    app.add_api_route(
+        "/openapi.json", docs_alias, methods=["GET"], include_in_schema=False
+    )
+    app.add_exception_handler(RequestValidationError, validation_handler)
 
     app.include_router(api_router, prefix="/api/v1")
     return app

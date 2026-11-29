@@ -112,7 +112,7 @@ class BodySizeLimitMiddleware:
 
 # frob:tests tests/unit/test_hardening.py::test_security_headers_on_every_response
 class SecurityHeadersMiddleware:
-    """Add nosniff, Referrer-Policy, a locked-down CSP and no-store on auth routes."""
+    """Add nosniff, frame denial, Referrer-Policy, a locked-down CSP and no-store on auth routes."""  # noqa: E501
 
     def __init__(self, app: ASGIApp) -> None:
         self._app = app
@@ -128,6 +128,7 @@ class SecurityHeadersMiddleware:
                 headers = MutableHeaders(scope=message)
                 headers["X-Content-Type-Options"] = "nosniff"
                 headers["Referrer-Policy"] = "no-referrer"
+                headers["X-Frame-Options"] = "DENY"
                 if not path.startswith(_DOC_PREFIXES):
                     headers["Content-Security-Policy"] = _API_CSP
                 if path.startswith(_NO_STORE_PREFIXES):

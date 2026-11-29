@@ -68,7 +68,7 @@ class AppConfig(BaseModel):
     # frob:invariant INV-004
     @field_validator("cors_origins")
     @classmethod
-    def _validate_cors_origins(cls, origins: list[str]) -> list[str]:
+    def validate_cors_origins(cls, origins: list[str]) -> list[str]:
         """Allow only explicit http(s) origins: credentialed CORS never takes a wildcard."""  # noqa: E501
         for origin in origins:
             parts = urlsplit(origin)
@@ -150,6 +150,7 @@ def _find_config_file(start: Path) -> Path | None:
 
 def _load_file_config(config_file: Path | None) -> Result[dict, ConfigError]:
     """Locate and parse the file layer of the config; {} when there is none."""
+    cwd = Path.cwd()
     explicit = config_file
     if explicit is None and _CONFIG_ENV_VAR in os.environ:
         explicit = Path(os.environ[_CONFIG_ENV_VAR])
@@ -159,7 +160,7 @@ def _load_file_config(config_file: Path | None) -> Result[dict, ConfigError]:
             return Err(ConfigError(message=f"config file {explicit} does not exist"))
         resolved: Path | None = explicit
     else:
-        resolved = _find_config_file(Path.cwd())
+        resolved = _find_config_file(cwd)
 
     if resolved is None:
         _log.info("config: no %s file used", _CONFIG_FILE_NAME)

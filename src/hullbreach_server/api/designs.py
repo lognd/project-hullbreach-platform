@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
+from hullbreach_server.api.errors import error_content
 from hullbreach_server.auth import (
     AuthContext,
     ConflictResponse,
@@ -59,7 +60,7 @@ def _error(error: DesignError) -> JSONResponse:
     """Render a service error as its status and `{detail, field}` body."""
     return JSONResponse(
         status_code=_STATUS[error.kind],
-        content={"detail": error.detail, "field": error.field},
+        content=error_content(error.detail, error.field),
     )
 
 

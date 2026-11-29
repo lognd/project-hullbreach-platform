@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
-from hullbreach_server.api.admin._common import ReasonBody, error_response
+from hullbreach_server.api.admin._common import ReasonBody, respond
 from hullbreach_server.auth import AuthContext, require_admin
 from hullbreach_server.db import get_db
 from hullbreach_server.services import admin as svc
@@ -34,7 +34,4 @@ def put_rating(
     ctx: AuthContext = Depends(require_admin),
 ) -> svc.PlayerRow | JSONResponse:
     """Set a player's rating; history records an admin entry with the reason."""
-    result = svc.set_rating(db, ctx.user.id, user_id, body.rating, body.reason)
-    if result.is_err:
-        return error_response(result.danger_err)
-    return result.danger_ok
+    return respond(svc.set_rating(db, ctx.user.id, user_id, body.rating, body.reason))

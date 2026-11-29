@@ -367,7 +367,7 @@ class MatchReport(BaseModel):
     players: list[PlayerReport] = Field(min_length=2, max_length=2)
 
     @model_validator(mode="after")
-    def _winner_is_a_distinct_player(self) -> MatchReport:
+    def winner_is_a_distinct_player(self) -> MatchReport:
         """Require two different players, one of whom is the winner."""
         ids = {player.user_id for player in self.players}
         if len(ids) != len(self.players):

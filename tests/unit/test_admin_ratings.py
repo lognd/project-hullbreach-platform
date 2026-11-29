@@ -13,6 +13,7 @@ URL = "/api/v1/admin/players"
 
 # frob:ticket 01M2H5T12CA6BAHAQ9Q4WFRQM6
 # frob:tests src/hullbreach_server/services/admin.py::set_rating kind="unit"
+# frob:tests src/hullbreach_server/api/admin/ratings.py::put_rating kind="unit"
 def test_set_rating_writes_an_admin_entry_and_changes_the_rating(
     client, db_session
 ) -> None:

@@ -198,7 +198,7 @@ def test_seed_demo_data_gives_every_demo_player_a_varied_history(
 
 # frob:ticket 01M5XX2BAE2XG6RGMKF1DZ28QJ
 def test_demo_history_is_chronological_with_unique_ids() -> None:
-    # frob:tests src/hullbreach_ops/demo_history.py::DEMO_MATCHES kind="unit"
+    # frob:tests src/hullbreach_ops/demo_history.py::DemoMatch kind="unit"
     matches = demo_history.DEMO_MATCHES
     ago = [m.minutes_ago for m in matches]
     assert ago == sorted(ago, reverse=True)

@@ -16,6 +16,7 @@ class SimpleFormatter(logging.Formatter):
         self._show_level = show_level
 
     def format(self, record: logging.LogRecord) -> str:
+        """Render the record as message text, level-prefixed when warranted."""
         # frob:doc docs/index.md#public-api
         msg = record.getMessage()
         if self._show_level or record.levelno >= logging.WARNING:

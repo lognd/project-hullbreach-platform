@@ -58,20 +58,20 @@ class RegisterRequest(BaseModel):
 
     @field_validator("email")
     @classmethod
-    def _lowercase_email(cls, value: str) -> str:
+    def lowercase_email(cls, value: str) -> str:
         """Store emails lower-cased so uniqueness is case-insensitive."""
         return value.lower()
 
     # frob:ticket 01M5XX28K491XN5RNGABW0Q5RP
     @field_validator("password")
     @classmethod
-    def _reject_weak_password(cls, value: str, info: ValidationInfo) -> str:
+    def reject_weak_password(cls, value: str, info: ValidationInfo) -> str:
         """Refuse digits-only passwords and a password equal to the username."""
         return check_password_strength(value, info.data.get("username"))
 
     @field_validator("username")
     @classmethod
-    def _reserved_username(cls, value: str) -> str:
+    def reserved_username(cls, value: str) -> str:
         """Refuse the reserved `deleted-` prefix."""
         return check_username_allowed(value)
 
@@ -106,13 +106,13 @@ class UpdateMeRequest(BaseModel):
 
     @field_validator("username")
     @classmethod
-    def _reserved_username(cls, value: str | None) -> str | None:
+    def reserved_username(cls, value: str | None) -> str | None:
         """Refuse the reserved `deleted-` prefix."""
         return None if value is None else check_username_allowed(value)
 
     @field_validator("password")
     @classmethod
-    def _reject_weak_password(
+    def reject_weak_password(
         cls, value: str | None, info: ValidationInfo
     ) -> str | None:
         """Apply the registration password rules to a changed password."""
@@ -122,7 +122,7 @@ class UpdateMeRequest(BaseModel):
 
     @field_validator("email")
     @classmethod
-    def _lowercase_email(cls, value: str | None) -> str | None:
+    def lowercase_email(cls, value: str | None) -> str | None:
         """Store emails lower-cased so uniqueness is case-insensitive."""
         return None if value is None else value.lower()
 

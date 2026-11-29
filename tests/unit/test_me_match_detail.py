@@ -14,6 +14,7 @@ from hullbreach_server.services.matches import (
     match_detail,
     record_match,
 )
+from tests.unit.clock import FIXED_NOW
 
 _PASSWORD = "correct horse battery staple"
 _PLAYED = datetime(2026, 10, 1, 12, 0, tzinfo=timezone.utc)
@@ -163,10 +164,8 @@ def test_match_detail_service_returns_err_for_a_stranger(client, db_session) -> 
 def test_match_detail_hides_a_voided_match(client, db_session) -> None:
     """A voided match is a 404 in detail, matching the list endpoint."""
     # frob:tests src/hullbreach_server/services/matches.py::match_detail
-    from datetime import datetime, timezone
-
     match_id, headers, _ace, _rival = _rated_match(client, db_session)
-    db_session.get(Match, match_id).voided_at = datetime.now(timezone.utc)
+    db_session.get(Match, match_id).voided_at = FIXED_NOW
     db_session.commit()
 
     response = client.get(f"/api/v1/me/matches/{match_id}", headers=headers)

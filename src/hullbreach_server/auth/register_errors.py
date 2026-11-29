@@ -48,6 +48,8 @@ def _message(field: str, error: dict[str, Any]) -> str:
         return "request body must be a JSON object"
     if kind == "extra_forbidden":
         return f"{field} is not an accepted field"
+    if kind in ("uuid_parsing", "uuid_type"):
+        return f"{field} is not a valid id"
     if kind in ("int_parsing", "int_type", "int_from_float"):
         return f"{field} must be a whole number"
     if kind in ("string_type", "bool_type", "bool_parsing"):
@@ -64,6 +66,8 @@ def _message(field: str, error: dict[str, Any]) -> str:
         return f"{field} is not an accepted value"
     if kind == "missing":
         return f"{field} is required"
+    if kind == "string_too_short" and ctx.get("min_length") == 1:
+        return f"{field} must not be empty"
     if kind == "string_too_short":
         return f"{field} must be at least {ctx.get('min_length')} characters"
     if kind == "string_too_long":
@@ -90,6 +94,14 @@ def field_errors(errors: Sequence[dict[str, Any]]) -> list[FieldError]:
         if field not in seen:
             seen[field] = FieldError(field=field, detail=_message(field, error))
     return list(seen.values())
+
+
+# frob:tests tests/unit/test_hardening.py::test_bad_uuid_in_url_is_a_unified_404
+def is_path_only(errors: Sequence[dict[str, Any]]) -> bool:
+    """True when every error is in a URL path parameter (a malformed id)."""
+    return bool(errors) and all(
+        (error.get("loc") or ("",))[0] == "path" for error in errors
+    )
 
 
 # frob:tests tests/unit/test_register_errors.py::test_weak_password_failure_log_does_not_echo_the_password

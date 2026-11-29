@@ -28,5 +28,6 @@ class BelowLevelFilter(logging.Filter):
         self._below = levels[below.upper()]
 
     def filter(self, record: logging.LogRecord) -> bool:
+        """Return True when the record is strictly below the threshold."""
         # frob:doc docs/index.md#public-api
         return record.levelno < self._below

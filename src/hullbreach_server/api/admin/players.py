@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
-from hullbreach_server.api.admin._common import ReasonBody, error_response
+from hullbreach_server.api.admin._common import ReasonBody, respond
 from hullbreach_server.auth import AuthContext, require_admin
 from hullbreach_server.db import get_db
 from hullbreach_server.services import admin as svc
@@ -37,10 +37,7 @@ def get_player(
     user_id: uuid.UUID, db: Session = Depends(get_db)
 ) -> svc.PlayerDetail | JSONResponse:
     """One player's detail: rating, balance, audit trail and trust events."""
-    result = svc.player_detail(db, user_id)
-    if result.is_err:
-        return error_response(result.danger_err)
-    return result.danger_ok
+    return respond(svc.player_detail(db, user_id))
 
 
 # frob:ticket 01M2H5T12DHERRG7PFSX31A3MK
@@ -53,10 +50,7 @@ def post_suspend(
     ctx: AuthContext = Depends(require_admin),
 ) -> svc.PlayerRow | JSONResponse:
     """Suspend a player; login then answers 403 with `body.reason`."""
-    result = svc.suspend_player(db, ctx.user.id, user_id, body.reason)
-    if result.is_err:
-        return error_response(result.danger_err)
-    return result.danger_ok
+    return respond(svc.suspend_player(db, ctx.user.id, user_id, body.reason))
 
 
 # frob:ticket 01M2H5T12DHERRG7PFSX31A3MK
@@ -69,7 +63,4 @@ def post_unsuspend(
     ctx: AuthContext = Depends(require_admin),
 ) -> svc.PlayerRow | JSONResponse:
     """Lift a player's suspension."""
-    result = svc.unsuspend_player(db, ctx.user.id, user_id, body.reason)
-    if result.is_err:
-        return error_response(result.danger_err)
-    return result.danger_ok
+    return respond(svc.unsuspend_player(db, ctx.user.id, user_id, body.reason))

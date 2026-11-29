@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, Header, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session as DBSession
 
@@ -119,15 +119,18 @@ def require_admin(ctx: AuthContext = Depends(get_current_user)) -> AuthContext:
 # frob:doc docs/index.md#leaderboard
 def get_optional_user(
     request: Request,
-    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
+    authorization: str | None = Header(None, include_in_schema=False),
     db: DBSession = Depends(get_db),
 ) -> User | None:
     """Return the caller's user when the bearer token is valid, else None (never 401).
 
     For public routes that only personalize: a missing, expired or revoked
-    token reads as an anonymous visitor.
+    token reads as an anonymous visitor. The header is read directly rather
+    than through `HTTPBearer` so OpenAPI does not list these routes as
+    requiring authentication.
     """
-    bearer = credentials.credentials if credentials else None
+    scheme, _, credentials = (authorization or "").partition(" ")
+    bearer = credentials.strip() or None if scheme.lower() == "bearer" else None
     extracted = extract_token(request, bearer)
     if extracted.is_err:
         return None

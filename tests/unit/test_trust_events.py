@@ -11,6 +11,7 @@ URL = "/api/v1/trust-events"
 
 # frob:ticket 01M2H5T12VZC42N2PAWH0P8H5P
 # frob:tests src/hullbreach_server/api/trust.py::post_trust_event kind="unit"
+# frob:tests src/hullbreach_server/services/admin.py::record_trust_event kind="unit"
 def test_posted_trust_event_shows_on_admin_detail(
     client, db_session, server_key_headers
 ) -> None:

@@ -150,6 +150,7 @@ def test_from_external_honours_hullbreach_config_env(
     assert AppConfig.from_external(argparse.Namespace()).unwrap().port == 777
 
 
+# frob:tests src/hullbreach_server/app/config.py::AppConfig.validate_cors_origins kind="unit"
 def test_cors_list_is_stripped_and_empty_entries_dropped(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -247,6 +248,7 @@ def test_app_is_constructible_without_binding_a_socket() -> None:
 
 
 # frob:ticket 01M2KR6R33VE66XY6M4Z9PQATE
+# frob:tests src/hullbreach_server/app/app.py::App.__call__ kind="unit"
 def test_app_call_exits_nonzero_naming_host_when_database_unreachable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

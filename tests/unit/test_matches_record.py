@@ -10,6 +10,7 @@ from hullbreach_server.db.models.match import Match, MatchPlayerStats
 from hullbreach_server.db.models.rating import RatingChange
 from hullbreach_server.db.models.session import Session  # noqa: F401
 from hullbreach_server.db.models.user import User
+from tests.unit.clock import FIXED_NOW
 
 _URL = "/api/v1/matches"
 
@@ -131,6 +132,7 @@ def test_post_match_with_an_unknown_player_is_404_and_records_nothing(
 
 # frob:ticket 01M2H5T11PZ6JDPS66PNFRX5S2
 # frob:tests src/hullbreach_server/services/matches.py::MatchReport kind="unit"
+# frob:tests src/hullbreach_server/services/matches.py::MatchReport.winner_is_a_distinct_player kind="unit"
 def test_post_match_validation_errors_are_422(
     client, db_session, server_key_headers, pilots, report
 ) -> None:
@@ -213,13 +215,11 @@ def test_post_match_retry_of_a_voided_match_is_409_not_500(
     client, db_session, server_key_headers, pilots, report
 ) -> None:
     """A game server retrying a voided match id gets a 409 and no new rows."""
-    from datetime import datetime, timezone
-
     _headers, winner, loser = pilots
     body = report(winner, loser)
     client.post(_URL, json=body, headers=server_key_headers)
     match = db_session.query(Match).one()
-    match.voided_at = datetime.now(timezone.utc)
+    match.voided_at = FIXED_NOW
     db_session.commit()
 
     response = client.post(_URL, json=body, headers=server_key_headers)
