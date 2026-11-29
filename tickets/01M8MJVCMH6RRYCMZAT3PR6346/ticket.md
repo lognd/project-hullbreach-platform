@@ -2,13 +2,14 @@
 id = "01M8MJVCMH6RRYCMZAT3PR6346"
 title = "Stable block grid and larger touch targets in the design editor"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 5
 parent = "01M8MKK3GEPJ9TEHG0QJCJ16QB"
 reporter = "lognd"
 created = "2026-11-29T21:19:50Z"
-updated = "2026-11-29T21:33:09Z"
+updated = "2026-11-29T21:35:08Z"
 scope = ["web/src/components/ship/**", "web/src/pages/DesignEditor.tsx", "web/tests/unit/DesignComponents.test.tsx"]
 
 [[acceptance]]
