@@ -25,7 +25,15 @@ api_router.include_router(catalog_router, prefix="/catalog", tags=["catalog"])
 api_router.include_router(designs_router, prefix="/designs", tags=["designs"])
 api_router.include_router(matchmaking_router, prefix="/queue", tags=["matchmaking"])
 api_router.include_router(store_router, prefix="/store", tags=["store"])
-api_router.include_router(admin_router, prefix="/admin", tags=["admin"])
+api_router.include_router(
+    admin_router,
+    prefix="/admin",
+    tags=["admin"],
+    responses={
+        401: {"description": "Missing or invalid token"},
+        403: {"description": "Caller is not an admin"},
+    },
+)
 api_router.include_router(trust_router, prefix="/trust-events", tags=["trust"])
 
 # Each queued resource mounts here as one more include_router line; the

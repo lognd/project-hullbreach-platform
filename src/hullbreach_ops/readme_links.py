@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict
 from hullbreach_ops.settings import REPO_URL
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_readme_links.py::test_every_readme_link_points_at_a_real_heading
+# frob:tests tests/unit/test_ops_readme_links.py::test_every_readme_link_points_at_a_real_heading
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 class ReadmeSection(BaseModel):
     """One README heading: its title as shown and its GitHub anchor."""

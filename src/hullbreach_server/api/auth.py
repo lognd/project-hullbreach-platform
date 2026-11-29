@@ -73,9 +73,9 @@ def _conflict(field: str) -> JSONResponse:
     )
 
 
-# noqa: E501  # frob:tests tests/unit/test_auth_register.py::test_register_valid_request_returns_201_with_player_defaults
-# noqa: E501  # frob:tests tests/unit/test_auth_register.py::test_register_duplicate_username_returns_409_with_field
-# noqa: E501  # frob:tests tests/unit/test_auth_register.py::test_register_duplicate_email_returns_409_with_field
+# frob:tests tests/unit/test_auth_register.py::test_register_valid_request_returns_201_with_player_defaults
+# frob:tests tests/unit/test_auth_register.py::test_register_duplicate_username_returns_409_with_field
+# frob:tests tests/unit/test_auth_register.py::test_register_duplicate_email_returns_409_with_field
 # frob:doc docs/index.md#auth-api
 @router.post(
     "/register",
@@ -117,11 +117,11 @@ def register(
     )
 
 
-# noqa: E501  # frob:tests tests/unit/test_auth_login.py::test_login_valid_credentials_returns_200_with_token_and_user
+# frob:tests tests/unit/test_auth_login.py::test_login_valid_credentials_returns_200_with_token_and_user
 # frob:tests tests/unit/test_auth_login.py::test_login_wrong_password_returns_401
-# noqa: E501  # frob:tests tests/unit/test_auth_login.py::test_login_unknown_username_returns_the_same_401_message_as_wrong_password
-# noqa: E501  # frob:tests tests/unit/test_auth_login.py::test_sixth_failed_login_attempt_in_window_returns_429
-# noqa: E501  # frob:tests tests/unit/test_auth_login.py::test_successful_login_clears_the_failed_attempt_counter
+# frob:tests tests/unit/test_auth_login.py::test_login_unknown_username_returns_the_same_401_message_as_wrong_password
+# frob:tests tests/unit/test_auth_login.py::test_sixth_failed_login_attempt_in_window_returns_429
+# frob:tests tests/unit/test_auth_login.py::test_successful_login_clears_the_failed_attempt_counter
 # frob:doc docs/index.md#auth-api
 @router.post(
     "/login",
@@ -140,11 +140,12 @@ def login(
 ) -> LoginResponse | JSONResponse:
     """Issue a bearer token for valid credentials; 401 identically for an unknown
     user or a wrong password, 429 (with Retry-After) after too many recent
-    attempts for the same username."""
+    attempts for the same username from the same client address."""
     now = current_time()
+    client = request.client.host if request.client else ""
     # frob:invariant INV-003
     shown = sanitize_for_log(payload.username)
-    reserved = reserve_login_attempt(payload.username, now)
+    reserved = reserve_login_attempt(payload.username, now, client)
     if reserved.is_err:
         retry_after = reserved.danger_err.retry_after_seconds
         _log.warning("login failed: %s (too many attempts, rate limited)", shown)
@@ -172,7 +173,7 @@ def login(
             content={"detail": "invalid username or password"},
         )
 
-    clear_failed_logins(payload.username)
+    clear_failed_logins(payload.username, client)
     # frob:ticket 01M2H5T12DHERRG7PFSX31A3MK
     if user.suspended_at is not None:
         _log.warning("login refused: %s is suspended", shown)
@@ -183,17 +184,22 @@ def login(
                 "reason": user.suspended_reason or "",
             },
         )
-    _session_row, token = issue_session(db, user)
+    session_row, token = issue_session(db, user)
     log_event(
         _log,
         "login ok: %r (id %s), session %s issued",
         user.username,
         user.id,
-        _session_row.id,
+        session_row.id,
     )
     # frob:ticket 01M4GS9A33TBP96SJ646TZCHZ0
+    cfg = request.app.state.cfg
     set_session_cookie(
-        response, token, _session_row.expires_at, request.app.state.cfg.cors_origins
+        response,
+        token,
+        session_row.expires_at,
+        cfg.cors_origins,
+        cfg.session_cookie_secure,
     )
     return LoginResponse(
         token=token,
@@ -204,10 +210,10 @@ def login(
 
 
 # frob:tests tests/unit/test_auth_logout.py::test_logout_returns_204
-# noqa: E501  # frob:tests tests/unit/test_auth_logout.py::test_logout_revokes_token_so_it_is_rejected_afterward
-# noqa: E501  # frob:tests tests/unit/test_auth_logout.py::test_logout_without_all_only_revokes_the_presented_session
-# noqa: E501  # frob:tests tests/unit/test_auth_logout.py::test_logout_with_all_true_revokes_every_session
-# noqa: E501  # frob:tests tests/unit/test_auth_logout.py::test_logout_with_already_invalid_token_returns_401
+# frob:tests tests/unit/test_auth_logout.py::test_logout_revokes_token_so_it_is_rejected_afterward
+# frob:tests tests/unit/test_auth_logout.py::test_logout_without_all_only_revokes_the_presented_session
+# frob:tests tests/unit/test_auth_logout.py::test_logout_with_all_true_revokes_every_session
+# frob:tests tests/unit/test_auth_logout.py::test_logout_with_already_invalid_token_returns_401
 # frob:doc docs/index.md#auth-api
 @router.post(
     "/logout",
@@ -241,15 +247,19 @@ def logout(
         )
     # frob:ticket 01M4GS9A33TBP96SJ646TZCHZ0
     out = Response(status_code=204)
-    clear_session_cookie(out, request.app.state.cfg.cors_origins)
+    clear_session_cookie(
+        out,
+        request.app.state.cfg.cors_origins,
+        request.app.state.cfg.session_cookie_secure,
+    )
     return out
 
 
-# noqa: E501  # frob:tests tests/unit/test_auth_game.py::test_session_endpoint_returns_player_id_and_role_for_valid_token
-# noqa: E501  # frob:tests tests/unit/test_auth_game.py::test_session_endpoint_omits_username_and_email
-# noqa: E501  # frob:tests tests/unit/test_auth_game.py::test_session_endpoint_rejects_missing_server_key_before_reading_the_token
-# noqa: E501  # frob:tests tests/unit/test_auth_game.py::test_session_endpoint_rejects_wrong_server_key
-# noqa: E501  # frob:tests tests/unit/test_auth_game.py::test_session_endpoint_refuses_when_no_server_keys_are_configured
+# frob:tests tests/unit/test_auth_game.py::test_session_endpoint_returns_player_id_and_role_for_valid_token
+# frob:tests tests/unit/test_auth_game.py::test_session_endpoint_omits_username_and_email
+# frob:tests tests/unit/test_auth_game.py::test_session_endpoint_rejects_missing_server_key_before_reading_the_token
+# frob:tests tests/unit/test_auth_game.py::test_session_endpoint_rejects_wrong_server_key
+# frob:tests tests/unit/test_auth_game.py::test_session_endpoint_refuses_when_no_server_keys_are_configured
 # frob:ticket 01M502JHCDDQQ7WHRG748H1VAK
 # frob:doc docs/index.md#auth-api
 @router.get(
@@ -269,5 +279,5 @@ def session(ctx: AuthContext = Depends(get_current_user)) -> SessionInfo:
     "who is this and what can they do". The website checks its own session
     with GET /me instead, since a browser never holds a server key.
     """
-    # noqa: E501  # frob:todo 01M2H5T118CH0Q2PCGG2YF3KQN add active_skin to SessionInfo so the game client can render the equipped skin
+    # frob:todo 01M2H5T118CH0Q2PCGG2YF3KQN add active_skin to SessionInfo so the game client can render the equipped skin
     return SessionInfo(user_id=ctx.user.id, role=ctx.user.role)

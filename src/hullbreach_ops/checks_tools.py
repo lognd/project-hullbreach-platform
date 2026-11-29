@@ -29,7 +29,7 @@ def _version(text: str) -> tuple[int, ...] | None:
     return tuple(int(part) for part in found.groups() if part is not None)
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_checks_tools.py::test_satisfies_engines_handles_caret_and_ranges
+# frob:tests tests/unit/test_ops_checks_tools.py::test_satisfies_engines_handles_caret_and_ranges
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 def satisfies(version: tuple[int, ...], spec: str) -> bool:
     """Whether `version` meets an npm-style spec using `^x.y.z`, `>=x.y.z` and `||`."""

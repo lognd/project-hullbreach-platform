@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
+from hullbreach_server.db.models.match import Match
 from hullbreach_server.db.models.session import Session  # noqa: F401
 from hullbreach_server.db.models.user import User
 from hullbreach_server.services.matches import (
@@ -156,3 +157,18 @@ def test_match_detail_service_returns_err_for_a_stranger(client, db_session) -> 
     result = match_detail(db_session, _user(db_session, "outsider"), match_id)
 
     assert result.is_err
+
+
+# frob:ticket 01M5XX2BAE2XG6RGMKF1DZ28QJ
+def test_match_detail_hides_a_voided_match(client, db_session) -> None:
+    """A voided match is a 404 in detail, matching the list endpoint."""
+    # frob:tests src/hullbreach_server/services/matches.py::match_detail
+    from datetime import datetime, timezone
+
+    match_id, headers, _ace, _rival = _rated_match(client, db_session)
+    db_session.get(Match, match_id).voided_at = datetime.now(timezone.utc)
+    db_session.commit()
+
+    response = client.get(f"/api/v1/me/matches/{match_id}", headers=headers)
+
+    assert response.status_code == 404

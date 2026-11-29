@@ -22,7 +22,7 @@ depends_on: str | Sequence[str] | None = None
 
 
 # frob:ticket 01M2H5T11YNBSP9Y9VBR29F5P0
-# noqa: E501  # frob:tests tests/system/test_build.py::test_db_upgrade_head_matches_declarative_metadata
+# frob:tests tests/system/test_build.py::test_db_upgrade_head_matches_declarative_metadata
 # frob:doc docs/index.md#database-migrations
 def upgrade() -> None:
     """Upgrade schema: index `rating_changes (user_id, created_at)`."""
@@ -35,7 +35,7 @@ def upgrade() -> None:
 
 
 # frob:ticket 01M2H5T11YNBSP9Y9VBR29F5P0
-# noqa: E501  # frob:tests tests/system/test_build.py::test_db_upgrade_head_matches_declarative_metadata
+# frob:tests tests/system/test_build.py::test_db_upgrade_head_matches_declarative_metadata
 # frob:doc docs/index.md#database-migrations
 def downgrade() -> None:
     """Downgrade schema: drop the leaderboard index."""

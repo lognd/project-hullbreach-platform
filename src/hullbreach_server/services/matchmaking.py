@@ -18,11 +18,9 @@ from dataclasses import dataclass
 from typing import Literal
 
 from pydantic import BaseModel
-from sqlalchemy.orm import Session as DBSession
 from typani import Err, Ok, Result
 
 from hullbreach_server.logging import get_logger
-from hullbreach_server.services.matches import current_rating
 
 _log = get_logger(__name__)
 
@@ -93,13 +91,6 @@ def window_for(waited_seconds: float) -> int:
     """Return the rating gap a player who has waited this long accepts."""
     steps = int(max(waited_seconds, 0.0) // WINDOW_INTERVAL_SECONDS)
     return WINDOW_BASE + WINDOW_STEP * steps
-
-
-# frob:ticket 01M2H5T12QQ1GTD3DJW1KEGC1Y
-# frob:doc docs/index.md#matchmaking-queue
-def rating_of(db: DBSession, user_id: uuid.UUID) -> int:
-    """Return the player's current rating (the starting rating if unrated)."""
-    return current_rating(db, user_id)
 
 
 # frob:ticket 01M2H5T12QQ1GTD3DJW1KEGC1Y

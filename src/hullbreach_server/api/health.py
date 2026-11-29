@@ -40,7 +40,12 @@ class NotReadyResponse(BaseModel):
 
 # frob:tests tests/unit/test_api.py::test_health_reports_ok_and_version
 # frob:doc docs/index.md#public-api
-@router.get("/health", response_model=HealthResponse)
+@router.api_route(
+    "/health",
+    methods=["GET", "HEAD"],
+    response_model=HealthResponse,
+    summary="Liveness probe",
+)
 def health() -> HealthResponse:
     """Liveness probe. Answers without touching the database."""
     return HealthResponse(status="ok", version=__version__)

@@ -134,3 +134,20 @@ def test_secure_flag_follows_cors_origins() -> None:
     assert cookie_secure(["https://play.example.com"]) is True
     assert cookie_secure(["http://localhost:5173", "https://play.example.com"]) is True
     assert cookie_secure(["http://example.com"]) is True
+
+
+def test_session_cookie_secure_setting_overrides_origin_derivation(client) -> None:
+    """Given session_cookie_secure, it wins over the loopback-origin default."""
+    _register(client, "cookie_secure_cfg")
+    assert "Secure" not in _login(client, "cookie_secure_cfg").headers["set-cookie"]
+
+    client.app.state.cfg = client.app.state.cfg.model_copy(
+        update={"session_cookie_secure": True}
+    )
+    response = _login(client, "cookie_secure_cfg")
+    assert "Secure" in response.headers["set-cookie"]
+    out = client.post(
+        "/api/v1/auth/logout",
+        headers={"Authorization": f"Bearer {response.json()['token']}"},
+    )
+    assert "Secure" in out.headers["set-cookie"]

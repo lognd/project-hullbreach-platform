@@ -41,7 +41,7 @@ MANUAL_STEPS = (
 )
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_wipe.py::test_other_pgdata_volumes_skips_ours_and_tolerates_docker_errors
+# frob:tests tests/unit/test_ops_wipe.py::test_other_pgdata_volumes_skips_ours_and_tolerates_docker_errors
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 def other_pgdata_volumes(ctx: OpsContext) -> list[str]:
     """Database volumes of other compose projects on this docker host ([] if unknown)."""  # noqa: E501
@@ -106,9 +106,9 @@ def _print_plan(ctx: OpsContext) -> None:
     ctx.console.line("It cannot be undone.")
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_wipe.py::test_wipe_demo_needs_a_person_and_the_exact_volume_name
-# noqa: E501  # frob:tests tests/unit/test_ops_wipe.py::test_wipe_demo_reports_a_docker_failure_without_touching_files
-# noqa: E501  # frob:tests tests/unit/test_ops_wipe.py::test_wipe_demo_warns_when_the_project_name_is_overridden
+# frob:tests tests/unit/test_ops_wipe.py::test_wipe_demo_needs_a_person_and_the_exact_volume_name
+# frob:tests tests/unit/test_ops_wipe.py::test_wipe_demo_reports_a_docker_failure_without_touching_files
+# frob:tests tests/unit/test_ops_wipe.py::test_wipe_demo_warns_when_the_project_name_is_overridden
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 @propagate
 def wipe_demo(ctx: OpsContext) -> Result[None, OpsError]:

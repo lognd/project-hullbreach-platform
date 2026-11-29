@@ -77,7 +77,7 @@ def list_my_designs(
 # frob:ticket 01M2H5T12SY6DWG2W72KDMBC3Z
 # frob:doc docs/index.md#ship-designs
 # frob:tests tests/unit/test_designs.py::test_create_then_get_roundtrips_the_design
-# noqa: E501  # frob:tests tests/unit/test_designs.py::test_oversized_design_returns_413_naming_the_limit
+# frob:tests tests/unit/test_designs.py::test_oversized_design_returns_413_naming_the_limit
 @router.post(
     "",
     status_code=201,
@@ -101,7 +101,7 @@ def create_my_design(
 
 # frob:ticket 01M2H5T12SY6DWG2W72KDMBC3Z
 # frob:doc docs/index.md#ship-designs
-# noqa: E501  # frob:tests tests/unit/test_designs.py::test_other_players_design_is_404_for_get_put_delete
+# frob:tests tests/unit/test_designs.py::test_other_players_design_is_404_for_get_put_delete
 @router.get("/{design_id}", response_model=DesignOut, responses=_ERRORS)
 def get_my_design(
     design_id: uuid.UUID,

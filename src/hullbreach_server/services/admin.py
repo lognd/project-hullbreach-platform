@@ -22,7 +22,7 @@ from hullbreach_server.db.models.match import Match
 from hullbreach_server.db.models.moderation import ModerationLog
 from hullbreach_server.db.models.rating import RatingChange
 from hullbreach_server.db.models.trust import TrustEvent
-from hullbreach_server.db.models.user import User
+from hullbreach_server.db.models.user import Role, User
 from hullbreach_server.logging import get_logger, log_event
 from hullbreach_server.rating.elo import RATING_FLOOR
 from hullbreach_server.services.currency import balance
@@ -213,13 +213,19 @@ def suspend_player(
         return _err("not_found", "no such player")
     if user.id == admin_id:
         return _err("invalid", "an admin cannot suspend themselves")
+    if user.role == Role.admin:
+        return _err("invalid", "an admin account cannot be suspended")
+    if user.deleted_at is not None:
+        return _err("invalid", "a deleted account cannot be suspended")
     if user.suspended_at is not None:
         return _err("conflict", "player is already suspended")
     user.suspended_at = _now()
     user.suspended_reason = reason
     _audit(db, admin_id, user_id, "suspend", reason)
+    # One commit covers the suspension and the session revocation, so a
+    # crash cannot leave a suspended user holding live sessions.
+    revoke_all_sessions(db, user, commit=False)
     db.commit()
-    revoke_all_sessions(db, user)
     log_event(_log, "player %s suspended by %s: %s", user_id, admin_id, reason)
     return Ok(_row(db, user))
 
@@ -251,7 +257,11 @@ def set_rating(
     """Set `user_id`'s rating via an admin `RatingChange` carrying `reason`."""
     if rating < RATING_FLOOR:
         return _err("invalid", f"rating must be at least {RATING_FLOOR}")
-    user = db.get(User, user_id)
+    # Lock the user row so a concurrent match commit cannot hand this admin
+    # row a stale rating_before (record_match locks the same rows).
+    user = db.scalars(
+        select(User).where(User.id == user_id).with_for_update()
+    ).one_or_none()
     if user is None:
         return _err("not_found", "no such player")
     before = current_rating(db, user_id)
@@ -283,7 +293,7 @@ def set_rating(
 # frob:ticket 01M2H5T12CA6BAHAQ9Q4WFRQM6
 # frob:doc docs/index.md#admin-api
 class VoidResult(BaseModel):
-    """What voiding a match undid: the match and each player's restored rating."""
+    """What voiding a match undid: the match and each player's rating afterwards."""
 
     match_id: uuid.UUID
     ratings: dict[uuid.UUID, int]
@@ -291,15 +301,39 @@ class VoidResult(BaseModel):
 
 # frob:ticket 01M2H5T12CA6BAHAQ9Q4WFRQM6
 # frob:doc docs/index.md#admin-api
+def _has_later_rating(db: DBSession, change: RatingChange) -> bool:
+    """Whether the player has a rating row ordered after `change`."""
+    later = db.scalars(
+        select(RatingChange.id)
+        .where(
+            RatingChange.user_id == change.user_id,
+            RatingChange.id != change.id,
+            (RatingChange.created_at > change.created_at)
+            | (
+                (RatingChange.created_at == change.created_at)
+                & (RatingChange.id > change.id)
+            ),
+        )
+        .limit(1)
+    ).first()
+    return later is not None
+
+
 def void_match(
     db: DBSession, admin_id: uuid.UUID, match_id: uuid.UUID, reason: str
 ) -> Result[VoidResult, AdminError]:
     """Void `match_id`: drop its rating changes and payouts, hide it, log it.
 
-    Each player's rating and balance return to what the match's own rows
-    contributed before it; later matches keep their recorded values.
+    A player whose rating row for this match is their latest simply falls
+    back to the rating before it. A player who has played or been adjusted
+    since keeps those later rows (they already include this match's gain),
+    so a compensating admin `RatingChange` takes the match's delta back off
+    their current rating (never below the floor). `VoidResult.ratings` is
+    each player's rating after the void.
     """
-    match = db.get(Match, match_id)
+    match = db.scalars(
+        select(Match).where(Match.id == match_id).with_for_update()
+    ).one_or_none()
     if match is None:
         return _err("not_found", "no such match")
     if match.voided_at is not None:
@@ -307,18 +341,45 @@ def void_match(
     changes = db.scalars(
         select(RatingChange).where(RatingChange.match_id == match_id)
     ).all()
-    restored = {c.user_id: c.rating_before for c in changes}
-    for c in changes:
-        _audit(db, admin_id, c.user_id, "void_match", reason)
+    compensations = {
+        c.user_id: c.rating_after - c.rating_before
+        for c in changes
+        if _has_later_rating(db, c)
+    }
+    user_ids = {row.user_id for row in match.player_stats} | {
+        c.user_id for c in changes
+    }
+    for uid in sorted(user_ids):
+        _audit(db, admin_id, uid, "void_match", reason)
     db.execute(delete(RatingChange).where(RatingChange.match_id == match_id))
     db.execute(delete(CurrencyLedger).where(CurrencyLedger.match_id == match_id))
-    match.voided_at = _now()
+    now = _now()
+    for uid, delta in compensations.items():
+        current = current_rating(db, uid)
+        db.add(
+            RatingChange(
+                match_id=None,
+                user_id=uid,
+                rating_before=current,
+                rating_after=max(RATING_FLOOR, current - delta),
+                created_at=now,
+                reason=f"void match {match_id}: {reason}",
+            )
+        )
+    match.voided_at = now
     db.commit()
-    log_event(_log, "match %s voided by %s: %s", match_id, admin_id, reason)
+    log_event(
+        _log,
+        "match %s voided by %s: %s (%d compensated)",
+        match_id,
+        admin_id,
+        reason,
+        len(compensations),
+    )
     return Ok(
         VoidResult(
             match_id=match_id,
-            ratings={uid: current_rating(db, uid) for uid in restored},
+            ratings={uid: current_rating(db, uid) for uid in user_ids},
         )
     )
 
@@ -447,6 +508,9 @@ def update_item(
     if item is None:
         return _err("not_found", "no such item")
     fields = patch.model_dump(exclude_unset=True)
+    for required in ("name", "price", "category"):
+        if required in fields and fields[required] is None:
+            return _err("invalid", f"{required} cannot be null")
     if fields.get("name") is not None:
         item.name = fields["name"]
     if fields.get("price") is not None:

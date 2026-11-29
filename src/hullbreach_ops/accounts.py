@@ -51,8 +51,8 @@ def _choose_password(ctx: OpsContext) -> tuple[str, bool]:
     return generated, True
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_accounts.py::test_demo_users_registers_two_accounts_and_never_transcribes_the_password
-# noqa: E501  # frob:tests tests/unit/test_ops_accounts.py::test_demo_users_explains_an_api_that_is_not_running
+# frob:tests tests/unit/test_ops_accounts.py::test_demo_users_registers_two_accounts_and_never_transcribes_the_password
+# frob:tests tests/unit/test_ops_accounts.py::test_demo_users_explains_an_api_that_is_not_running
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 def demo_users(ctx: OpsContext) -> Result[None, OpsError]:
     """Register the two demo player accounts through the running API."""

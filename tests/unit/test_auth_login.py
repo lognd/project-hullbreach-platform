@@ -238,7 +238,7 @@ def test_expired_keys_are_swept_when_the_store_is_full(monkeypatch) -> None:
     assert sessions_module.reserve_login_attempt("ghost2", t0).is_ok
     later = t0 + timedelta(seconds=3600)
     assert sessions_module.reserve_login_attempt("fresh", later).is_ok
-    assert list(sessions_module._failed_attempts) == ["fresh"]
+    assert list(sessions_module._failed_attempts) == ["|fresh"]
 
 
 def test_concurrent_login_attempts_never_exceed_the_limit() -> None:
@@ -317,3 +317,21 @@ def test_invalid_auth_env_fails_validation_and_readers_fall_back(
         assert sessions_module._login_rate_limit_max() == 5
     monkeypatch.setenv("HULLBREACH_SESSION_TTL_SECONDS", "0")
     assert sessions_module._session_ttl_seconds() == 1_209_600
+
+
+def test_lockout_is_per_client_so_an_attacker_cannot_lock_the_victim_out() -> None:
+    """P0: failures from one address do not spend another address's budget."""
+    # frob:tests src/hullbreach_server/auth/sessions.py::reserve_login_attempt kind="unit"
+    import hullbreach_server.auth.sessions as sessions_module
+
+    now = sessions_module.current_time()
+    for _ in range(5):
+        assert sessions_module.reserve_login_attempt("victim", now, "10.0.0.66").is_ok
+
+    attacker_again = sessions_module.reserve_login_attempt("victim", now, "10.0.0.66")
+    victim = sessions_module.reserve_login_attempt("victim", now, "10.0.0.7")
+
+    assert attacker_again.is_err
+    assert victim.is_ok
+    sessions_module.clear_failed_logins("victim", "10.0.0.66")
+    assert sessions_module.reserve_login_attempt("victim", now, "10.0.0.66").is_ok

@@ -74,7 +74,7 @@ class PlatformInfo(BaseModel):
         return self.system
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_settings.py::test_settings_read_ports_from_the_environment
+# frob:tests tests/unit/test_ops_settings.py::test_settings_read_ports_from_the_environment
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 class OpsSettings(BaseModel):
     """Ports, bind host and compose project for this checkout of the platform."""
@@ -187,7 +187,7 @@ def _name_settings(message: str) -> str:
     return message
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_settings.py::test_load_app_config_names_the_missing_setting
+# frob:tests tests/unit/test_ops_settings.py::test_load_app_config_names_the_missing_setting
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 def load_app_config(settings: OpsSettings) -> Result[AppConfig, OpsError]:
     """The server's own settings, loaded exactly as the server loads them.

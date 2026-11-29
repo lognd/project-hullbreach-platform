@@ -24,7 +24,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def _load_config(args: argparse.Namespace) -> AppConfig:
-    """Resolve the AppConfig, or log the problem and exit non-zero."""
+    """Resolve the AppConfig, or print the problem to stderr and exit non-zero."""
     result = AppConfig.from_external(args)
     if result.is_err:
         print(f"configuration error: {result.danger_err}", file=sys.stderr)

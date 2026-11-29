@@ -185,7 +185,7 @@ def _run_as_admin(ctx: OpsContext, lines: list[str]) -> bool:
     return ok
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_lan.py::test_lan_starts_on_all_interfaces_and_asks_before_windows_changes
+# frob:tests tests/unit/test_ops_lan.py::test_lan_starts_on_all_interfaces_and_asks_before_windows_changes
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 @propagate
 def lan(ctx: OpsContext) -> Result[None, OpsError]:

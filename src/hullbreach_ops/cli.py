@@ -185,7 +185,7 @@ def _dispatch(ctx: OpsContext, args: argparse.Namespace) -> int:
     return 0
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_cli.py::test_run_ops_outside_a_checkout_explains_where_to_run
+# frob:tests tests/unit/test_ops_cli.py::test_run_ops_outside_a_checkout_explains_where_to_run
 # frob:tests tests/unit/test_ops_cli.py::test_run_ops_reports_a_bad_port_setting
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 def run_ops(args: argparse.Namespace, console: Console | None = None) -> int:

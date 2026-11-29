@@ -52,7 +52,7 @@ _CORS_LOCAL_PORT = re.compile(r"(?<=//localhost:)\d+")
 # frob:ticket 01M5V56YXRCHFZHZGWZTDXHV5H
 # frob:ticket 01M5V93V80GQXC4283VFZPEYH7
 # frob:ticket 01M5VJK6MN84BGJE2C7BJAHWAT
-# noqa: E501  # frob:tests tests/unit/test_ops_demo.py::test_ensure_env_replaces_values_loaded_from_a_stray_env
+# frob:tests tests/unit/test_ops_demo.py::test_ensure_env_replaces_values_loaded_from_a_stray_env
 # frob:tests tests/unit/test_ops_demo.py::test_ensure_env_uses_the_chosen_ports
 # frob:tests tests/unit/test_ops_demo.py::test_ensure_env_writes_a_filled_env_once
 # frob:doc docs/index.md#one-command-demo
@@ -149,7 +149,7 @@ def _ensure_users(db: Session) -> tuple[dict[str, User], bool]:
 
 # frob:ticket 01M5V5GNFS3X1PRMT0QDTQNEZ5
 # frob:tests tests/unit/test_ops_demo.py::test_seed_demo_data_is_idempotent
-# noqa: E501  # frob:tests tests/unit/test_ops_demo.py::test_seed_demo_data_rates_the_history_through_record_match
+# frob:tests tests/unit/test_ops_demo.py::test_seed_demo_data_rates_the_history_through_record_match
 # frob:doc docs/index.md#one-command-demo
 def seed_demo_data(database_url: str) -> Result[bool, OpsError]:
     """Create the demo accounts and rate their history; Ok(False) if present.
@@ -190,7 +190,7 @@ def seed_demo_data(database_url: str) -> Result[bool, OpsError]:
     return Ok(created)
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_demo.py::test_demo_runs_every_stage_and_prints_the_login
+# frob:tests tests/unit/test_ops_demo.py::test_demo_runs_every_stage_and_prints_the_login
 # frob:doc docs/index.md#one-command-demo
 @propagate
 def demo(ctx: OpsContext, host: str | None = None) -> Result[None, OpsError]:

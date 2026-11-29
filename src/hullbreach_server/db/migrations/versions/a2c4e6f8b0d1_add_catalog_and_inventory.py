@@ -24,7 +24,7 @@ depends_on: str | Sequence[str] | None = None
 
 
 # frob:ticket 01M2H5T1227K1HMGED2B5K9JYQ
-# noqa: E501  # frob:tests tests/system/test_build.py::test_db_upgrade_head_matches_declarative_metadata
+# frob:tests tests/system/test_build.py::test_db_upgrade_head_matches_declarative_metadata
 # frob:doc docs/index.md#database-migrations
 def upgrade() -> None:
     """Upgrade schema: extend `items`, create `inventory`."""
@@ -63,7 +63,7 @@ def upgrade() -> None:
 
 # frob:ticket 01M2H5T1227K1HMGED2B5K9JYQ
 # frob:doc docs/index.md#database-migrations
-# noqa: E501  # frob:accept TEST001 because="a straightforward revert of upgrade() with nothing to assert beyond 'does not raise'"
+# frob:accept TEST001 because="a straightforward revert of upgrade() with nothing to assert beyond 'does not raise'"
 def downgrade() -> None:
     """Downgrade schema: drop `inventory` and the added `items` columns."""
     op.drop_index(op.f("ix_inventory_user_id"), table_name="inventory")

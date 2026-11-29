@@ -87,7 +87,7 @@ class CurrencyError(BaseModel):
 
 
 # frob:ticket 01M5XX217WGTRZ8XE24BMEPR9H
-# noqa: E501  # frob:tests tests/unit/test_currency_grant.py::test_grant_appends_a_ledger_row_and_returns_the_new_balance
+# frob:tests tests/unit/test_currency_grant.py::test_grant_appends_a_ledger_row_and_returns_the_new_balance
 # frob:doc docs/index.md#currency
 def grant(
     db: DBSession, user_id: uuid.UUID, amount: int, reason: str

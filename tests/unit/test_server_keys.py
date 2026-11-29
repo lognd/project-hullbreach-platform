@@ -20,6 +20,13 @@ from hullbreach_server.auth.server_keys import (
 _GOOD = "test-server-key-one"
 
 
+def _empty_config(tmp_path: Path) -> Path:
+    """Write an empty TOML file: a named config that holds no settings."""
+    path = tmp_path / "empty.toml"
+    path.write_text("")
+    return path
+
+
 def _client(keys: list[str]) -> TestClient:
     """A TestClient over an app configured with `keys` and one guarded route."""
     app = create_app(
@@ -100,7 +107,7 @@ def test_server_keys_come_from_the_environment_comma_separated(
 
     monkeypatch.setenv("HULLBREACH_DATABASE_URL", "sqlite://")
     cfg = AppConfig.from_external(
-        argparse.Namespace(), config_file=tmp_path / "missing.toml"
+        argparse.Namespace(), config_file=_empty_config(tmp_path)
     ).unwrap()
 
     assert [k.get_secret_value() for k in cfg.game_server_api_keys] == [

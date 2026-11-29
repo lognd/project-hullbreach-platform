@@ -22,7 +22,7 @@ from hullbreach_server.logging import get_logger
 
 _log = get_logger(__name__)
 
-# noqa: E501  # frob:tests tests/unit/test_ops_doctor.py::test_registry_ids_are_unique_and_needs_come_first
+# frob:tests tests/unit/test_ops_doctor.py::test_registry_ids_are_unique_and_needs_come_first
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 REGISTRY: tuple[Check, ...] = TOOL_CHECKS + CONFIG_CHECKS + RUNTIME_CHECKS
 
@@ -181,8 +181,8 @@ def _next_steps(run: DoctorRun) -> None:
         )
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_doctor.py::test_doctor_prints_fix_steps_and_the_first_failure
-# noqa: E501  # frob:tests tests/unit/test_ops_doctor.py::test_doctor_game_only_demo_points_to_the_game_doctor
+# frob:tests tests/unit/test_ops_doctor.py::test_doctor_prints_fix_steps_and_the_first_failure
+# frob:tests tests/unit/test_ops_doctor.py::test_doctor_game_only_demo_points_to_the_game_doctor
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 @propagate
 def doctor(

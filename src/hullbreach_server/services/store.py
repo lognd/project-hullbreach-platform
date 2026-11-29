@@ -52,7 +52,7 @@ def _refuse(
 # frob:ticket 01M2H5T127FEKMSVQSA2K2YHED
 # frob:doc docs/index.md#store
 # frob:tests tests/unit/test_store_purchase.py::test_purchase_debits_and_grants_together
-# noqa: E501  # frob:tests tests/unit/test_store_purchase.py::test_purchase_with_too_little_currency_is_refused
+# frob:tests tests/unit/test_store_purchase.py::test_purchase_with_too_little_currency_is_refused
 # frob:tests tests/unit/test_store_purchase.py::test_purchase_of_owned_item_is_refused
 # frob:tests tests/unit/test_store_purchase.py::test_double_purchase_charges_once
 # frob:tests tests/unit/test_store_purchase.py::test_purchase_of_unknown_item_is_404

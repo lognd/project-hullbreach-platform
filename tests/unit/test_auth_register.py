@@ -207,3 +207,14 @@ def test_user_created_at_is_timezone_aware_on_every_backend(client) -> None:
     response = client.post("/api/v1/auth/register", json=_register_payload())
     created = response.json()["created_at"]
     assert created.endswith("Z") or "+00:00" in created
+
+
+# frob:ticket 01M2H5T10GG1ZY60EPCZXAF8E7
+def test_register_refuses_the_reserved_deleted_username_prefix(client) -> None:
+    """deleted-<x> usernames are reserved for anonymised accounts."""
+    response = client.post(
+        "/api/v1/auth/register",
+        json=_register_payload(username="Deleted-0123456789abcdef"),
+    )
+
+    assert response.status_code == 422

@@ -23,7 +23,7 @@ depends_on: str | Sequence[str] | None = None
 
 
 # frob:ticket 01M2H5T11594WX75ZK5S9FQ3HQ
-# noqa: E501  # frob:tests tests/system/test_build.py::test_db_upgrade_head_matches_declarative_metadata
+# frob:tests tests/system/test_build.py::test_db_upgrade_head_matches_declarative_metadata
 # frob:doc docs/index.md#database-migrations
 def upgrade() -> None:
     """Upgrade schema: add nullable `users.deleted_at`."""
@@ -33,7 +33,7 @@ def upgrade() -> None:
 
 
 # frob:ticket 01M2H5T11594WX75ZK5S9FQ3HQ
-# noqa: E501  # frob:tests tests/system/test_build.py::test_db_upgrade_head_matches_declarative_metadata
+# frob:tests tests/system/test_build.py::test_db_upgrade_head_matches_declarative_metadata
 # frob:doc docs/index.md#database-migrations
 def downgrade() -> None:
     """Downgrade schema: drop `users.deleted_at`."""

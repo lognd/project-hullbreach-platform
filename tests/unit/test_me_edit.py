@@ -67,7 +67,7 @@ def test_patch_me_email_with_wrong_current_password_returns_403(client) -> None:
 
 
 # frob:ticket 01M2H5T112QT3VM0NV9VXKXM6B
-def test_patch_me_password_without_current_password_returns_403(client) -> None:
+def test_patch_me_password_without_current_password_returns_422(client) -> None:
     """A password change with no current password is refused before any change."""
     _register(client, "flagship")
     headers = _login(client, "flagship")
@@ -76,9 +76,9 @@ def test_patch_me_password_without_current_password_returns_403(client) -> None:
         "/api/v1/me", headers=headers, json={"password": _NEW_PASSWORD}
     )
 
-    assert response.status_code == 403
+    assert response.status_code == 422
     assert response.json() == {
-        "detail": "current password required",
+        "detail": "current_password is required to change email or password",
         "field": "current_password",
     }
 
@@ -211,3 +211,37 @@ def test_revoke_other_sessions_keeps_only_the_given_session(db_session) -> None:
     assert other.revoked_at is not None
     assert theirs.revoked_at is None
     assert db_session.query(Session).count() == 3
+
+
+# frob:ticket 01M2H5T112QT3VM0NV9VXKXM6B
+def test_patch_me_applies_the_register_password_rules(client) -> None:
+    """Digits-only and username-equal passwords are refused on PATCH /me too."""
+    _register(client, "flagship")
+    headers = _login(client, "flagship")
+
+    digits = client.patch(
+        "/api/v1/me",
+        headers=headers,
+        json={"password": "12345678", "current_password": _PASSWORD},
+    )
+    same = client.patch(
+        "/api/v1/me",
+        headers=headers,
+        json={"password": "FLAGSHIP", "current_password": _PASSWORD},
+    )
+
+    assert (digits.status_code, same.status_code) == (422, 422)
+    assert client.get("/api/v1/me", headers=headers).status_code == 200
+
+
+# frob:ticket 01M2H5T112QT3VM0NV9VXKXM6B
+def test_patch_me_refuses_the_reserved_deleted_username_prefix(client) -> None:
+    """A rename to deleted-<anything> is a 422, so anonymised names stay unclaimable."""
+    _register(client, "flagship")
+    headers = _login(client, "flagship")
+
+    response = client.patch(
+        "/api/v1/me", headers=headers, json={"username": "deleted-abc123"}
+    )
+
+    assert response.status_code == 422

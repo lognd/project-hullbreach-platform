@@ -60,7 +60,10 @@ def test_catalog_filters_by_category(client, db_session, monkeypatch) -> None:
     assert body["items"]
     assert {item["category"] for item in body["items"]} == {"badge"}
     assert len(body["categories"]) == 8
-    assert client.get(_URL, params={"category": "nope"}).json()["items"] == []
+    bad = client.get(_URL, params={"category": "nope"})
+    assert bad.status_code == 422
+    assert bad.json()["field"] == "category"
+    assert "badge" in bad.json()["detail"]
 
 
 # frob:ticket 01M2H5T121VAJY5NDGSEH8PTH7

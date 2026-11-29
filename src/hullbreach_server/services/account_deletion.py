@@ -27,7 +27,7 @@ _log = get_logger(__name__)
 
 # frob:ticket 01M2H5T11594WX75ZK5S9FQ3HQ
 # frob:doc docs/index.md#player-api
-# noqa: E501  # frob:tests tests/unit/test_me_delete.py::test_delete_me_with_wrong_password_returns_403_and_changes_nothing
+# frob:tests tests/unit/test_me_delete.py::test_delete_me_with_wrong_password_returns_403_and_changes_nothing
 class DeleteError(BaseModel):
     """Why a deletion was refused: the confirmation password did not match."""
 
@@ -43,8 +43,8 @@ def _anonymous_username(user: User) -> str:
 
 # frob:ticket 01M2H5T11594WX75ZK5S9FQ3HQ
 # frob:doc docs/index.md#player-api
-# noqa: E501  # frob:tests tests/unit/test_me_delete.py::test_delete_me_anonymizes_and_keeps_match_history
-# noqa: E501  # frob:tests tests/unit/test_me_delete.py::test_delete_me_with_wrong_password_returns_403_and_changes_nothing
+# frob:tests tests/unit/test_me_delete.py::test_delete_me_anonymizes_and_keeps_match_history
+# frob:tests tests/unit/test_me_delete.py::test_delete_me_with_wrong_password_returns_403_and_changes_nothing
 def delete_account(
     db: DBSession, user: User, current_password: str
 ) -> Result[None, DeleteError]:

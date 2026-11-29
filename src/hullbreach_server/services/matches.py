@@ -41,11 +41,9 @@ _CURSOR_SEP = "|"
 
 
 # frob:doc docs/index.md#player-api
-# noqa: E501  # frob:tests tests/unit/test_me.py::test_get_me_recent_matches_are_newest_first_with_opponent_and_result
+# frob:tests tests/unit/test_me.py::test_get_me_recent_matches_are_newest_first_with_opponent_and_result
 class MatchSummary(BaseModel):
     """One match from the player's point of view: opponent, result, rating, stats."""
-
-    model_config = {}
 
     id: uuid.UUID
     played_at: datetime
@@ -148,7 +146,7 @@ def _summarize(
 
 
 # frob:doc docs/index.md#player-api
-# noqa: E501  # frob:tests tests/unit/test_me.py::test_get_me_recent_matches_are_newest_first_with_opponent_and_result
+# frob:tests tests/unit/test_me.py::test_get_me_recent_matches_are_newest_first_with_opponent_and_result
 # frob:tests tests/unit/test_me.py::test_get_me_recent_matches_caps_at_five
 def recent_matches(db: DBSession, user: User, limit: int) -> list[MatchSummary]:
     """Return `user`'s newest `limit` matches as summaries, newest first."""
@@ -295,16 +293,20 @@ def _player_lines(db: DBSession, user: User, match: Match) -> list[PlayerLine]:
 
 # frob:ticket 01M5XX2BAE2XG6RGMKF1DZ28QJ
 # frob:doc docs/index.md#player-api
-# noqa: E501  # frob:tests tests/unit/test_me_match_detail.py::test_match_detail_service_returns_err_for_a_stranger
+# frob:tests tests/unit/test_me_match_detail.py::test_match_detail_service_returns_err_for_a_stranger
 def match_detail(
     db: DBSession, user: User, match_id: uuid.UUID
 ) -> Result[MatchDetail, MatchNotFound]:
-    """Return one of `user`'s matches in full, or Err if absent or not theirs."""
+    """Return `user`'s match in full, or Err if it is absent, voided or not theirs."""
     row = (
         db.execute(
             select(Match, MatchPlayerStats)
             .join(MatchPlayerStats, MatchPlayerStats.match_id == Match.id)
-            .where(Match.id == match_id, MatchPlayerStats.user_id == user.id)
+            .where(
+                Match.id == match_id,
+                MatchPlayerStats.user_id == user.id,
+                Match.voided_at.is_(None),
+            )
         )
         .tuples()
         .first()
@@ -324,8 +326,8 @@ def match_detail(
 
 # frob:ticket 01M2H5T11SW5W3X3716GRY6J80
 # frob:doc docs/index.md#matches
-# noqa: E501  # frob:tests tests/unit/test_rating_history.py::test_a_player_with_no_history_has_the_starting_rating
-# noqa: E501  # frob:tests tests/unit/test_rating_history.py::test_second_match_starts_from_the_first_matchs_rating_after
+# frob:tests tests/unit/test_rating_history.py::test_a_player_with_no_history_has_the_starting_rating
+# frob:tests tests/unit/test_rating_history.py::test_second_match_starts_from_the_first_matchs_rating_after
 def current_rating(db: DBSession, user_id: uuid.UUID) -> int:
     """Return a player's latest `rating_after`, else the starting rating."""
     latest = db.scalars(
@@ -353,7 +355,7 @@ class PlayerReport(BaseModel):
 
 # frob:ticket 01M2H5T11PZ6JDPS66PNFRX5S2
 # frob:doc docs/index.md#matches
-# noqa: E501  # frob:tests tests/unit/test_matches_record.py::test_post_match_validation_errors_are_422
+# frob:tests tests/unit/test_matches_record.py::test_post_match_validation_errors_are_422
 class MatchReport(BaseModel):
     """A game server's report of one finished, decisive two-player match."""
 
@@ -495,13 +497,13 @@ def _replay(
 # frob:ticket 01M2H5T11PZ6JDPS66PNFRX5S2
 # frob:ticket 01M2H5T11SW5W3X3716GRY6J80
 # frob:ticket 01M5W0FEFC9SAFH2QQREV8F33K
-# noqa: E501  # frob:tests tests/unit/test_currency.py::test_match_is_flushed_before_its_ledger_rows_are_staged
+# frob:tests tests/unit/test_currency.py::test_match_is_flushed_before_its_ledger_rows_are_staged
 # frob:doc docs/index.md#matches
-# noqa: E501  # frob:tests tests/unit/test_matches_record.py::test_post_match_records_match_stats_and_rates_both_players
-# noqa: E501  # frob:tests tests/unit/test_matches_record.py::test_post_match_twice_with_same_id_is_one_match_and_one_rating
-# noqa: E501  # frob:tests tests/unit/test_matches_record.py::test_post_match_reusing_an_id_with_a_different_body_is_409
-# noqa: E501  # frob:tests tests/unit/test_matches_record.py::test_post_match_with_an_unknown_player_is_404_and_records_nothing
-# noqa: E501  # frob:tests tests/unit/test_matches_record.py::test_recorded_match_shows_in_my_matches_and_the_profile
+# frob:tests tests/unit/test_matches_record.py::test_post_match_records_match_stats_and_rates_both_players
+# frob:tests tests/unit/test_matches_record.py::test_post_match_twice_with_same_id_is_one_match_and_one_rating
+# frob:tests tests/unit/test_matches_record.py::test_post_match_reusing_an_id_with_a_different_body_is_409
+# frob:tests tests/unit/test_matches_record.py::test_post_match_with_an_unknown_player_is_404_and_records_nothing
+# frob:tests tests/unit/test_matches_record.py::test_recorded_match_shows_in_my_matches_and_the_profile
 def record_match(
     db: DBSession, report: MatchReport, played_at: datetime | None = None
 ) -> Result[Recorded, RecordError]:
@@ -515,6 +517,15 @@ def record_match(
     """
     existing = db.get(Match, report.match_id)
     if existing is not None:
+        if existing.voided_at is not None:
+            _log.warning("match %s was voided; refusing a re-report", existing.id)
+            return Err(
+                RecordError(
+                    kind="conflict",
+                    field="match_id",
+                    detail="match_id was voided and cannot be recorded again",
+                )
+            )
         return _replay(db, existing, report)
 
     ids = sorted(player.user_id for player in report.players)

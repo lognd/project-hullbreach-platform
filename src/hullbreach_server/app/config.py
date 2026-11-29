@@ -27,8 +27,6 @@ _LIST_FIELDS = frozenset({"cors_origins", "game_server_api_keys"})
 class ConfigError(BaseModel):
     """A log-safe configuration failure: names the offending key, never its value."""
 
-    model_config = {}
-
     message: str
 
     def __str__(self) -> str:
@@ -61,6 +59,11 @@ class AppConfig(BaseModel):
     # Add a sanitized request-payload summary to access lines (demo console);
     # off by default, redaction is by key name (frob:ticket 01M5XX20F95MPV6YY454BQSNSF).
     log_payloads: bool = False
+    # Force the session cookie Secure flag on/off; None derives it from
+    # cors_origins (Secure unless every origin is http loopback).
+    session_cookie_secure: bool | None = None
+    # Largest accepted request body in bytes; larger requests get 413.
+    max_body_bytes: int = 2 * 1024 * 1024
 
     # frob:invariant INV-004
     @field_validator("cors_origins")
@@ -151,9 +154,10 @@ def _load_file_config(config_file: Path | None) -> Result[dict, ConfigError]:
     if explicit is None and _CONFIG_ENV_VAR in os.environ:
         explicit = Path(os.environ[_CONFIG_ENV_VAR])
     if explicit is not None:
-        # An explicitly named file that is missing is not an error: callers
-        # (and tests) pass a path to mean "this, or nothing".
-        resolved: Path | None = explicit if explicit.exists() else None
+        if not explicit.exists():
+            _log.error("config: named config file %s does not exist", explicit)
+            return Err(ConfigError(message=f"config file {explicit} does not exist"))
+        resolved: Path | None = explicit
     else:
         resolved = _find_config_file(Path.cwd())
 
