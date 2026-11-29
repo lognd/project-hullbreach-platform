@@ -165,7 +165,8 @@ jobs:
       - name: coverage reports for frob
         run: |
           mkdir -p .frob/coverage
-          uv run --locked pytest tests/ -n auto -q --cov=src --cov-report=lcov:.frob/coverage/python.info
+          source .venv/bin/activate
+          pytest tests/ -n auto -q --cov=src --cov-report=lcov:.frob/coverage/python.info
           npm run test:coverage -- --coverage.reporter=lcovonly --coverage.reportsDirectory=.frob/coverage/js-raw
           mv .frob/coverage/js-raw/lcov.info .frob/coverage/javascript.info
 
