@@ -1,0 +1,12 @@
+kind = "create"
+title = "API error shape, security headers and public routes documented"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+scope = ["src/hullbreach_server/app/**", "src/hullbreach_server/api/**", "tests/unit/test_error_messages.py"]
+acceptance = ["given any API error, when it is returned, then the body has detail, field and errors"]
+body = "Shipped on the polish branch; ticket filed after the fact so its changelog fragment names a ledger ticket."
+at = "2026-11-29T21:34:23Z"
+actor = "lognd"
+rev = 1
