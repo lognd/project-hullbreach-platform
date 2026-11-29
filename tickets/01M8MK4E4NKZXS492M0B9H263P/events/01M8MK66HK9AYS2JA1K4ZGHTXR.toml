@@ -1,0 +1,52 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-29T21:24:47Z"
+digest = "86450c682d929d25ada58670d02003c0f0f22b89a3f3d39fb7887835d3c41ee6"
+exit_code = 0
+head = "ca5e200c055debff8559e47209d95d5560bcfcd6"
+inline = '''
+
+ RUN  v4.1.11 <worktree>
+
+ \u{2713} web/tests/unit/UxFixes.test.tsx (13 tests) 2227ms
+     \u{2713} links the 404 page back with clear text  1787ms
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  16:24:55
+   Duration  48.84s (transform 2.70s, setup 3.70s, import 4.65s, tests 2.23s, environment 34.31s)
+
+JSON report written to /tmp/frob-vitest-895090-0.json
+stderr | web/tests/unit/UxFixes.test.tsx > routes > links the 404 page back with clear text
+[ready] backend ready probe failed TypeError: Failed to parse URL from /api/v1/ready
+    at node:internal/deps/undici/undici:13510:13
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at apiFetch (<worktree>/web/src/api/auth.ts:182:22)
+    at checkReady (<worktree>/web/src/api/ready.ts:20:22) {
+  [cause]: TypeError: Invalid URL
+      at new URL (node:internal/url:825:25)
+      at new URL (file://<worktree>/node_modules/vitest/dist/chunks/index.DC7d2Pf8.js:557:2)
+      at new Request (node:internal/deps/undici/undici:9586:25)
+      at fetch (node:internal/deps/undici/undici:10315:25)
+      at fetch (node:internal/deps/undici/undici:13508:10)
+      at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)
+      at apiFetch (<worktree>/web/src/api/auth.ts:182:28)
+      at checkReady (<worktree>/web/src/api/ready.ts:20:28)
+      at probe (<worktree>/web/src/components/StatusIndicator.tsx:23:12)
+      at <worktree>/web/src/components/StatusIndicator.tsx:29:5 {
+    code: 'ERR_INVALID_URL',
+    input: '/api/v1/ready'
+  }
+}
+
+'''
+passed = true
+provider = "vitest"
+ref = "web/tests/unit/UxFixes.test.tsx"
+size = 1545
+status = "measured"
+test_count = 13
+tests_digest = "6d640d709533943a66ca72d79d9b8bdbc6d912112bdfb78a7fb84297160accd6"
+at = "2026-11-29T21:24:47Z"
+actor = "lognd"
+rev = 1
