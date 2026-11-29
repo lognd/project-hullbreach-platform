@@ -165,7 +165,7 @@ jobs:
       - name: frob test (coverage)
         run: |
           source .venv/bin/activate
-          frob test --all --wait-coverage
+          frob test --all
 
       - name: frob check
         run: |
