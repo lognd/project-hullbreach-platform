@@ -7,12 +7,12 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-11-29T21:35:16Z"
-updated = "2026-11-29T21:35:17Z"
+updated = "2026-11-29T21:37:49Z"
 scope = ["coverage/**"]
 
 [[acceptance]]
 text = "given the full pytest and vitest suites, when they run with coverage, then a coverage report is recorded for each language"
-bound = false
+bound = true
 +++
 
 Attaches coverage reports so COV004 can measure both languages.
