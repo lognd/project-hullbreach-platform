@@ -4,5 +4,9 @@ version = "0.2.0-demo"
 goal = "Adopted release 0.2.0-demo"
 state = "released"
 created = "2026-10-26T17:50:03Z"
-updated = "2026-10-26T17:50:03Z"
+updated = "2026-11-29T21:18:34Z"
+
+[[criteria]]
+text = "given a logged-in player with currency, when they browse the store and buy an item, then the balance is debited, the item appears in inventory and can be equipped"
+bound = false
 +++

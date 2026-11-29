@@ -1,0 +1,6 @@
+kind = "criterion"
+op = "add"
+text = "given a logged-in player with currency, when they browse the store and buy an item, then the balance is debited, the item appears in inventory and can be equipped"
+at = "2026-11-29T21:18:34Z"
+actor = "lognd"
+rev = 1
