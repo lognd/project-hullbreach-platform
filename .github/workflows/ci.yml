@@ -160,6 +160,13 @@ jobs:
       - name: frob ticket doctor
         run: frob ticket doctor
 
+      # COV004 reads per-language reports under .frob/coverage, which are
+      # git-ignored and so absent from a fresh checkout; produce them here.
+      - name: frob test (coverage)
+        run: |
+          source .venv/bin/activate
+          frob test --all --wait-coverage
+
       - name: frob check
         run: |
           source .venv/bin/activate
