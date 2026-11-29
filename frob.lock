@@ -77,6 +77,21 @@ ref = "docs/index.md#database-migrations"
 digest = "70e998782d6a2dc77a11b3ef3ddffeae208a3910fcc7743dacaf3e01441a4239"
 
 [[symbol]]
+identity = "src/hullbreach_server/db/migrations/versions/abbcc4cb6b34_create_items_table.py::downgrade"
+symref = "src/hullbreach_server/db/migrations/versions/abbcc4cb6b34_create_items_table.py::downgrade"
+sig = "ddf52cba0dc956190321b255d0571450446863df37ff03ccff378857dd4103fe"
+body = "0fce669b019c604ec0f27790b2456b7a5f9166b1580d68a67c8e6fbd732a0a07"
+doc = "45128eef7d9f3e5ac5ee0e21221b1bfa5f61118bccf1792006eaf93564e17d57"
+attr = "124743c0fea29c88185bb838d63416294fe5371f04fb7d86db89c9773c82f500"
+contract = "385756741081a8864b87c8b393c0874e9deccc5f08fc8194afe6cfe1b48fd689"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-11-29T20:38:00.845715542Z"
+
+[[symbol.targets]]
+ref = "docs/index.md#database-migrations"
+digest = "70e998782d6a2dc77a11b3ef3ddffeae208a3910fcc7743dacaf3e01441a4239"
+
+[[symbol]]
 identity = "src/hullbreach_server/db/models/types.py::UTCDateTime.process_result_value"
 symref = "src/hullbreach_server/db/models/types.py::UTCDateTime.process_result_value"
 sig = "464fa39199045278c7bbdb54a95e605e2b9a543d27bb27d3a6679df8c43b769d"
