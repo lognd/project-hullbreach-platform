@@ -1,0 +1,6 @@
+kind = "criterion"
+op = "add"
+text = "given the quality gate fails, when a pull request is opened, then merging is blocked until review and all checks pass"
+at = "2026-11-29T21:18:32Z"
+actor = "lognd"
+rev = 1
