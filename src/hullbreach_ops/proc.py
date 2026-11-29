@@ -174,7 +174,7 @@ class SubprocessRunner:
                     env=dict(env),
                     stdin=subprocess.DEVNULL,
                     stdout=log_file,
-                    stderr=subprocess.STDOUT,
+                    stderr=log_file,
                     start_new_session=True,
                 )
         except FileNotFoundError:

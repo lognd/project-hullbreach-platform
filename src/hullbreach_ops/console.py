@@ -84,6 +84,11 @@ class Console:
         self._secrets: list[str] = []
         self._transcript: list[str] = []
 
+    @classmethod
+    def for_terminal(cls) -> Console:
+        """A console on the real terminal, coloured only when stdout is a tty."""
+        return cls(sys.stdout, color=sys.stdout.isatty())
+
     def muted(self) -> Console:
         """A console that shares this one's secrets but shows nothing and never asks."""
         quiet = Console(io.StringIO(), interactive=False)
