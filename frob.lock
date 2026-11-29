@@ -1,0 +1,17 @@
+version = 2
+digest_scheme = 2
+
+[[symbol]]
+identity = "src/hullbreach_server/db/migrations/env.py::run_migrations_offline"
+symref = "src/hullbreach_server/db/migrations/env.py::run_migrations_offline"
+sig = "2c37a57b29547bca378df73ecbea3ca79540f2ebfb4d942da51f6ce66f7c6f96"
+body = "390b69f179e625eb37397625a0cf71401bf0177f776df7d4a829f7441229866f"
+doc = "378591a11d699efdcd89cc254ba478fb1aa02ecf6991c92ebceadb40674d44a6"
+attr = "124743c0fea29c88185bb838d63416294fe5371f04fb7d86db89c9773c82f500"
+contract = "a388e6e3363a5dd79f028663fe699a1bdc6d59fd88eb2aef2e517adbeb0a917a"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-11-29T20:26:07.500078048Z"
+
+[[symbol.targets]]
+ref = "docs/index.md#database-migrations"
+digest = "70e998782d6a2dc77a11b3ef3ddffeae208a3910fcc7743dacaf3e01441a4239"
