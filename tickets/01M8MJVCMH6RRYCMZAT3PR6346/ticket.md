@@ -5,10 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 5
-parent = "01M8MJTCTNNRZC41TPK6QETXCF"
+parent = "01M8MKK3GEPJ9TEHG0QJCJ16QB"
 reporter = "lognd"
 created = "2026-11-29T21:19:50Z"
-updated = "2026-11-29T21:19:50Z"
+updated = "2026-11-29T21:33:09Z"
 scope = ["web/src/components/ship/**", "web/src/pages/DesignEditor.tsx", "web/tests/unit/DesignComponents.test.tsx"]
 
 [[acceptance]]
@@ -21,3 +21,9 @@ bound = false
 +++
 
 UX round 2, tester B M1 and phone notes: the SVG viewBox grows mid-drag so cells rescale under the pointer, and phone cells are about 17px.
+
+## Start here
+
+- Files to read first: web/src/components/ship
+- Test command: npm test (in web/)
+- Who to ask: the platform team (open a PR comment on the polish branch)

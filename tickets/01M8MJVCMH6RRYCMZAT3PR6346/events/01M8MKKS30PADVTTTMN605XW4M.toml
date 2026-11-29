@@ -1,0 +1,14 @@
+kind = "field"
+field = "body"
+old = "UX round 2, tester B M1 and phone notes: the SVG viewBox grows mid-drag so cells rescale under the pointer, and phone cells are about 17px."
+new = """
+UX round 2, tester B M1 and phone notes: the SVG viewBox grows mid-drag so cells rescale under the pointer, and phone cells are about 17px.
+
+## Start here
+
+- Files to read first: web/src/components/ship
+- Test command: npm test (in web/)
+- Who to ask: the platform team (open a PR comment on the polish branch)"""
+at = "2026-11-29T21:33:09Z"
+actor = "lognd"
+rev = 1
