@@ -1,0 +1,6 @@
+kind = "criterion"
+op = "add"
+text = "given the demo runbook, when a presenter follows it end to end, then the legal pages, website flows and live console behave as scripted"
+at = "2026-11-29T21:18:33Z"
+actor = "lognd"
+rev = 1
