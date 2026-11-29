@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 /** What a notice reports: a failure, a success, or neutral information. */
 export type NoticeTone = "error" | "ok" | "info";
@@ -54,5 +54,39 @@ export function Loading({ label }: { label: string }) {
       {label}
       <span aria-hidden="true">...</span>
     </p>
+  );
+}
+
+// frob:doc docs/index.md#account-settings-page
+/** A Notice that scrolls into view and takes focus whenever `token` changes to a non-zero value, so a result next to a far-away button is never missed. */
+export function FocusNotice({
+  token,
+  tone,
+  role,
+  id,
+  children,
+}: {
+  token: number;
+  tone: NoticeTone;
+  role: "alert" | "status";
+  id?: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (token === 0 || ref.current === null) {
+      return;
+    }
+    ref.current.focus({ preventScroll: true });
+    if (typeof ref.current.scrollIntoView === "function") {
+      ref.current.scrollIntoView({ block: "center" });
+    }
+  }, [token]);
+  return (
+    <div ref={ref} tabIndex={-1} className="outline-none focus-visible:outline-2 focus-visible:outline-accent">
+      <Notice tone={tone} role={role} id={id}>
+        {children}
+      </Notice>
+    </div>
   );
 }

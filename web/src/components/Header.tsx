@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { logout } from "@/api/auth";
 import { clearSession, useSession, type StoredSession } from "@/auth/session";
 import { AppLink } from "@/components/AppLink";
@@ -62,16 +63,42 @@ function ShipGlyph() {
 }
 
 // frob:doc docs/index.md#routing-and-page-shell
-/** Site header: wordmark and Leaderboard and Store links, plus Register/Log in when signed out; Profile, Matches, Settings, the username and a bordered Log out button when signed in. */
+/** Site header: wordmark link home (a Menu button folds the links on phones) and Leaderboard and Store links, plus Register/Log in when signed out; Profile, Matches, Designs, Settings, the username and a bordered Log out button when signed in. */
 export function Header() {
   const session = useSession();
   const pathname = usePathname();
+  // Below sm the links sit behind a Menu button; any route change folds them away again.
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-x-space-24 gap-y-space-4 border-b border-accent bg-paper px-space-16 py-space-4 text-ink sm:px-space-24">
+      <AppLink
+        href="/"
+        className="order-1 flex items-center gap-space-12 py-space-12 font-display text-font-size-20 uppercase tracking-widest text-ink"
+      >
+        <span className="text-accent">
+          <ShipGlyph />
+        </span>
+        Hullbreach
+      </AppLink>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="site-nav"
+        onClick={() => {
+          setOpen((value) => !value);
+        }}
+        className="order-2 border border-accent px-space-16 py-space-12 font-mono text-font-size-14 font-medium uppercase tracking-wider text-ink hover:bg-panel sm:hidden"
+      >
+        Menu
+      </button>
       <nav
         aria-label="Account"
-        className="order-2 flex flex-wrap items-center gap-x-space-16 gap-y-space-4"
+        id="site-nav"
+        className={`order-3 w-full flex-col items-stretch gap-x-space-16 gap-y-space-4 sm:order-2 sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center ${open ? "flex" : "hidden"}`}
       >
         <NavLink href="/leaderboard" label="Leaderboard" current={pathname} />
         <NavLink href="/store" label="Store" current={pathname} />
@@ -84,6 +111,7 @@ export function Header() {
           <>
             <NavLink href="/me" label="Profile" current={pathname} />
             <NavLink href="/me/matches" label="Matches" current={pathname} />
+                <NavLink href="/designs" label="Designs" current={pathname} />
             <NavLink href="/settings" label="Settings" current={pathname} />
             <span className="wrap-anywhere border-l border-line pl-space-16 font-mono text-font-size-14 text-muted">
               {session.username}
@@ -100,21 +128,6 @@ export function Header() {
           </>
         )}
       </nav>
-      {/* A button, not a link: it is the last focusable control so tab order
-          (links first, then buttons -- see the keyboard-access test) still
-          matches this brand mark's visual position first, achieved with
-          order-1 rather than DOM position. */}
-      <button
-        type="button"
-        aria-label="Open menu"
-        onClick={goHome}
-        className="order-1 flex items-center gap-space-12 py-space-12 font-display text-font-size-20 uppercase tracking-widest text-ink"
-      >
-        <span className="text-accent">
-          <ShipGlyph />
-        </span>
-        Hullbreach
-      </button>
     </header>
   );
 }

@@ -64,18 +64,32 @@ export class ApiError extends Error {
   }
 }
 
-/** Reads register's `errors` list ([{field, detail}]) into a field-keyed map; undefined when absent or empty. */
+/** Reads an error list into a field-keyed map; accepts {field, detail} and FastAPI {loc, msg} items; undefined when nothing usable. */
 function parseFieldErrors(errors: unknown): Record<string, string> | undefined {
   if (!Array.isArray(errors)) {
     return undefined;
   }
   const out: Record<string, string> = {};
   for (const item of errors as unknown[]) {
-    if (item !== null && typeof item === "object") {
-      const { field, detail } = item as Record<string, unknown>;
-      if (typeof field === "string" && typeof detail === "string" && !(field in out)) {
-        out[field] = detail;
-      }
+    if (item === null || typeof item !== "object") {
+      continue;
+    }
+    const record = item as Record<string, unknown>;
+    let field: string | undefined;
+    if (typeof record.field === "string") {
+      field = record.field;
+    } else if (Array.isArray(record.loc) && record.loc.length > 0) {
+      const last: unknown = record.loc[record.loc.length - 1];
+      field = typeof last === "string" ? last : undefined;
+    }
+    const message =
+      typeof record.detail === "string"
+        ? record.detail
+        : typeof record.msg === "string"
+          ? record.msg
+          : undefined;
+    if (field !== undefined && message !== undefined && !(field in out)) {
+      out[field] = message;
     }
   }
   return Object.keys(out).length > 0 ? out : undefined;
@@ -102,6 +116,12 @@ async function parseErrorBody(response: Response): Promise<{
         field,
         fieldErrors: parseFieldErrors(record.errors),
       };
+    }
+    const list = Array.isArray(record.detail) ? record.detail : record.errors;
+    const fieldErrors = parseFieldErrors(list);
+    if (fieldErrors !== undefined) {
+      const [field, detail] = Object.entries(fieldErrors)[0];
+      return { detail, field, fieldErrors };
     }
     if (Array.isArray(record.detail)) {
       return { detail: "validation failed" };

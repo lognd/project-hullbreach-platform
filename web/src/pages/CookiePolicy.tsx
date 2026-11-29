@@ -1,4 +1,5 @@
 import { AppLink } from "@/components/AppLink";
+import { SESSION_HINT_KEY } from "@/auth/session";
 import { COOKIE_NOTICE_KEY } from "@/components/CookieNotice";
 import { Page } from "@/components/Page";
 import { PolicySection } from "@/components/PolicySection";
@@ -12,7 +13,7 @@ export function CookiePolicy() {
     <Page
       crumbs={[{ label: "Cookie policy" }]}
       title="Cookie policy"
-      purpose="This site sets one strictly necessary session cookie and keeps one flag in your browser."
+      purpose="This site sets one strictly necessary session cookie and keeps two small flags in your browser."
     >
       <PolicySection id="cookies" title="Cookies">
         <p>
@@ -39,7 +40,15 @@ export function CookiePolicy() {
           server.
         </p>
         <p>
-          Nothing else is kept in browser storage. Clear the entry in your
+          When you log in, the site also writes{" "}
+          <code className="font-mono">{SESSION_HINT_KEY}</code> with the value{" "}
+          <code className="font-mono">1</code>. It only records that this browser has
+          signed in, so a first-time visitor does not trigger a needless sign-in check.
+          It holds no token or personal data, is removed when you log out, and is never
+          sent to the server.
+        </p>
+        <p>
+          Nothing else is kept in browser storage. Clear the entries in your
           browser&apos;s site data settings at any time and the notice will show
           again.
         </p>

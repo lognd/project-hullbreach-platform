@@ -202,7 +202,7 @@ describe("session across navigation", () => {
     await screen.findByRole("heading", { name: "Project Hullbreach" });
     const banner = () => within(screen.getByRole("banner"));
     await user.click(banner().getByRole("link", { name: "Matches" }));
-    await screen.findByRole("heading", { name: "Match history" });
+    await screen.findByRole("heading", { name: "Matches" });
     expect(session.loadSession()?.username).toBe("flagship");
     await user.click(banner().getByRole("button", { name: "Log out" }));
     await banner().findByRole("link", { name: "Log in" });

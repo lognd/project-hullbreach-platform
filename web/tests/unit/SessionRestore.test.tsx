@@ -1,7 +1,7 @@
 // Cookie session restore and the fetch timeout (~6TZCHZ0, ~R5PHHZC).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, apiFetch, bearerHeaders, logout } from "@/api/auth";
-import { loadSession, restoreSession } from "@/auth/session";
+import { SESSION_HINT_KEY, clearSession, loadSession, restoreSession } from "@/auth/session";
 
 const ME = {
   id: "u-1",
@@ -25,8 +25,10 @@ function jsonResponse(status: number, body: unknown): Response {
 describe("session restore and request hardening", () => {
   beforeEach(() => {
     vi.useRealTimers();
+    window.localStorage.setItem(SESSION_HINT_KEY, "1");
   });
   afterEach(() => {
+    window.localStorage.clear();
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
@@ -49,8 +51,28 @@ describe("session restore and request hardening", () => {
     expect(path).toBe("/api/v1/me");
     expect(init.credentials).toBe("include");
     expect(init.headers).not.toHaveProperty("Authorization");
-    expect(window.localStorage.length).toBe(0);
+    expect(Object.keys(window.localStorage)).toEqual([SESSION_HINT_KEY]);
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBe("1");
     expect(window.sessionStorage.length).toBe(0);
+  });
+
+  // frob:ticket 01M4GS9A33TBP96SJ646TZCHZ0
+  // frob:tests web/src/auth/session.ts::restoreSession kind="unit"
+  it("makes no request for a browser that never signed in, and clears a stale hint", async () => {
+    window.localStorage.clear();
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(restoreSession()).resolves.toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    window.localStorage.setItem(SESSION_HINT_KEY, "1");
+    fetchMock.mockResolvedValue(jsonResponse(401, { detail: "not authenticated" }));
+    await expect(restoreSession()).resolves.toBe(false);
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBeNull();
+
+    window.localStorage.setItem(SESSION_HINT_KEY, "1");
+    clearSession();
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBeNull();
   });
 
   // frob:ticket 01M4GS9A33TBP96SJ646TZCHZ0

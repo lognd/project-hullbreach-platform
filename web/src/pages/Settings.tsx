@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { ApiError } from "@/api/auth";
 import { deleteMe, updateMe, type UpdateMeRequest } from "@/api/me";
+import { PASSWORD_RULE, USERNAME_RULE, passwordProblem, sentence, usernameProblem } from "@/auth/rules";
 import { clearSession, saveSession, useSession, type StoredSession } from "@/auth/session";
 import { Button } from "@/components/Button";
-import { Notice } from "@/components/Notice";
+import { FocusNotice, Notice } from "@/components/Notice";
 import { Page } from "@/components/Page";
 import { navigate } from "@/components/navigate";
 import { Panel } from "@/components/Readout";
@@ -65,7 +66,7 @@ function DangerZone({ session }: { session: StoredSession }) {
         </p>
         {!confirming ? (
           <Button
-            variant="primary"
+            variant="danger"
             onClick={() => {
               setConfirming(true);
             }}
@@ -96,7 +97,7 @@ function DangerZone({ session }: { session: StoredSession }) {
               onChange={setPassword}
             />
             <div className="flex flex-wrap gap-space-16">
-              <Button type="submit" variant="primary" disabled={busy}>
+              <Button type="submit" variant="danger" disabled={busy}>
                 Permanently delete my account
               </Button>
               <Button onClick={cancel} disabled={busy}>
@@ -119,12 +120,15 @@ function SettingsForm({ session }: { session: StoredSession }) {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [notice, setNotice] = useState<{ tone: "info"; text: string } | null>(null);
+  const [announce, setAnnounce] = useState(0);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setFieldErrors({});
     setFormError(null);
     setSaved(false);
+    setNotice(null);
 
     const payload: UpdateMeRequest = {};
     if (username.trim() !== session.username) {
@@ -137,7 +141,27 @@ function SettingsForm({ session }: { session: StoredSession }) {
       payload.password = password;
     }
     if (Object.keys(payload).length === 0) {
-      setFormError("Nothing to change.");
+      setNotice({ tone: "info", text: "Nothing to change." });
+      setAnnounce((count) => count + 1);
+      return;
+    }
+    const problems: FieldErrors = {};
+    if (payload.username !== undefined) {
+      const issue = usernameProblem(payload.username);
+      if (issue !== undefined) {
+        problems.username = issue;
+      }
+    }
+    if (payload.password !== undefined) {
+      const issue = passwordProblem(payload.password);
+      if (issue !== undefined) {
+        problems.password = issue;
+      }
+    }
+    if (Object.keys(problems).length > 0) {
+      setFieldErrors(problems);
+      setFormError("Some fields need attention.");
+      setAnnounce((count) => count + 1);
       return;
     }
     if (payload.email !== undefined || payload.password !== undefined) {
@@ -146,6 +170,8 @@ function SettingsForm({ session }: { session: StoredSession }) {
           current_password:
             "Enter your current password to change your email or password.",
         });
+        setFormError("Some fields need attention.");
+        setAnnounce((count) => count + 1);
         return;
       }
       payload.current_password = currentPassword;
@@ -159,34 +185,34 @@ function SettingsForm({ session }: { session: StoredSession }) {
       setPassword("");
       setCurrentPassword("");
       setSaved(true);
+      setAnnounce((count) => count + 1);
     } catch (error) {
-      if (error instanceof ApiError && error.field !== undefined) {
-        setFieldErrors({ [error.field]: error.detail });
+      if (error instanceof ApiError && error.fieldErrors !== undefined) {
+        setFieldErrors(
+          Object.fromEntries(
+            Object.entries(error.fieldErrors).map(([key, text]) => [key, sentence(text)]),
+          ),
+        );
+        setFormError("Some fields need attention.");
+      } else if (error instanceof ApiError && error.field !== undefined) {
+        setFieldErrors({ [error.field]: sentence(error.detail) });
+        setFormError("Some fields need attention.");
       } else if (error instanceof ApiError) {
-        setFormError(error.detail);
+        setFormError(sentence(error.detail));
       } else {
         setFormError("Something went wrong. Please try again.");
       }
+      setAnnounce((count) => count + 1);
     }
   }
 
   return (
     <Page
       crumbs={[{ label: "Settings" }]}
-      title="Account settings"
-      purpose="Change your display name, email or password."
+      title="Settings"
+      purpose="Change your username, email or password."
       width="form"
     >
-      {saved ? (
-        <Notice tone="ok" role="status">
-          Settings saved.
-        </Notice>
-      ) : null}
-      {formError !== null ? (
-        <Notice tone="error" role="alert" id={FORM_ERROR_ID}>
-          {formError}
-        </Notice>
-      ) : null}
       <Panel label="Account" className="p-space-24">
         <form
           onSubmit={(event) => {
@@ -202,8 +228,9 @@ function SettingsForm({ session }: { session: StoredSession }) {
             <TextField
               id="settings-username"
               name="username"
-              label="Display name"
+              label="Username"
               autoComplete="username"
+              hint={USERNAME_RULE}
               value={username}
               error={fieldErrors.username}
               onChange={setUsername}
@@ -230,7 +257,7 @@ function SettingsForm({ session }: { session: StoredSession }) {
               label="New password"
               type="password"
               autoComplete="new-password"
-              hint="Blank keeps the current password."
+              hint={`Blank keeps the current password. ${PASSWORD_RULE}`}
               value={password}
               error={fieldErrors.password}
               onChange={setPassword}
@@ -247,6 +274,21 @@ function SettingsForm({ session }: { session: StoredSession }) {
               onChange={setCurrentPassword}
             />
           </fieldset>
+          {saved ? (
+            <FocusNotice token={announce} tone="ok" role="status">
+              Settings saved.
+            </FocusNotice>
+          ) : null}
+          {notice !== null ? (
+            <FocusNotice token={announce} tone={notice.tone} role="status">
+              {notice.text}
+            </FocusNotice>
+          ) : null}
+          {formError !== null ? (
+            <FocusNotice token={announce} tone="error" role="alert" id={FORM_ERROR_ID}>
+              {formError}
+            </FocusNotice>
+          ) : null}
           <Button type="submit" variant="primary">
             Save changes
           </Button>
@@ -258,11 +300,11 @@ function SettingsForm({ session }: { session: StoredSession }) {
 }
 
 // frob:doc docs/index.md#account-settings-page
-/** Account settings page: edit display name, email and password via PATCH /api/v1/me; signed out it asks the visitor to log in instead. */
+/** Account settings page: edit username, email and password via PATCH /api/v1/me; signed out it asks the visitor to log in instead. */
 export function Settings() {
   const session = useSession();
   if (session === null) {
-    return <SignInPrompt title="Account settings" reason="to change your account." />;
+    return <SignInPrompt title="Settings" reason="to change your account." />;
   }
   return <SettingsForm session={session} />;
 }

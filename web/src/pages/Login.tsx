@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { ApiError, login } from "@/api/auth";
+import { sentence } from "@/auth/rules";
 import { saveSession } from "@/auth/session";
 import { AppLink } from "@/components/AppLink";
 import { Button } from "@/components/Button";
@@ -11,6 +12,9 @@ import { TextField } from "@/components/TextField";
 
 /** Id of the form-level error banner, referenced by the form's aria-describedby. */
 const FORM_ERROR_ID = "login-form-error";
+
+/** Appended to a failed login when the entered username looks like an email address. */
+const EMAIL_HINT_SUFFIX = " Log in with your username, not your email address.";
 
 // frob:doc docs/index.md#auth-api-client-and-the-register-page
 /** Login form: submits to POST /api/v1/auth/login, keeps the session in memory, and moves home in-app (a page load would drop it); shows a form-level banner on 401/429. */
@@ -33,7 +37,9 @@ export function Login() {
       navigate("/");
     } catch (error) {
       if (error instanceof ApiError) {
-        setFormError(error.detail);
+        setFormError(
+          sentence(error.detail) + (username.includes("@") ? EMAIL_HINT_SUFFIX : ""),
+        );
       } else {
         setFormError("Something went wrong. Please try again.");
       }
@@ -65,6 +71,11 @@ export function Login() {
             name="username"
             label="Username"
             autoComplete="username"
+            hint={
+              username.includes("@")
+                ? "That looks like an email address. Log in with your username instead."
+                : undefined
+            }
             value={username}
             error={undefined}
             onChange={setUsername}
@@ -84,6 +95,10 @@ export function Login() {
           </Button>
         </form>
       </Panel>
+      <p className="text-font-size-14 text-muted">
+        Forgot your password? Self-service reset is not available yet. If you are
+        locked out, contact the site administrator.
+      </p>
       <p className="text-font-size-14 text-muted">
         No account?{" "}
         <AppLink

@@ -82,7 +82,7 @@ export function History() {
   }, [loadPage]);
 
   if (token === null) {
-    return <SignInPrompt title="Match history" reason="to see your matches." />;
+    return <SignInPrompt title="Matches" reason="to see your matches." />;
   }
 
   const retry = (
@@ -100,7 +100,7 @@ export function History() {
   return (
     <Page
       crumbs={[{ label: "Profile", href: "/me" }, { label: "Matches" }]}
-      title="Match history"
+      title="Matches"
       purpose="Every finished match with its result and rating change, newest first."
     >
       {state.loaded && state.matches.length === 0 ? (

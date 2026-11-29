@@ -16,6 +16,31 @@ export type StoredSession = {
 // A reload keeps the user signed in through the server's HttpOnly session cookie
 // (restoreSession below), which page script cannot read either.
 let current: StoredSession | null = null;
+
+/** localStorage key for a non-secret "this browser signed in" flag; it lets a first visit skip the GET /api/v1/me probe that would log a 401 in the console. */
+export const SESSION_HINT_KEY = "hullbreach.session-hint";
+
+/** Writes (on=true) or removes the hint flag; blocked storage just means the probe runs every load. */
+function setHint(on: boolean): void {
+  try {
+    if (on) {
+      window.localStorage.setItem(SESSION_HINT_KEY, "1");
+    } else {
+      window.localStorage.removeItem(SESSION_HINT_KEY);
+    }
+  } catch {
+    // Storage blocked: fall back to always probing.
+  }
+}
+
+/** True when the hint is set, or when storage is unreadable (so the probe still runs). */
+function hasHint(): boolean {
+  try {
+    return window.localStorage.getItem(SESSION_HINT_KEY) !== null;
+  } catch {
+    return true;
+  }
+}
 const listeners = new Set<() => void>();
 
 /** Replaces the in-memory session and notifies every subscribed hook. */
@@ -35,6 +60,7 @@ function subscribe(listener: () => void): () => void {
 // frob:doc docs/index.md#session-persistence
 /** Keeps the given session in memory (never in web storage) for this page load. */
 export function saveSession(session: StoredSession): void {
+  setHint(true);
   setCurrent(session);
 }
 
@@ -47,6 +73,7 @@ export function loadSession(): StoredSession | null {
 // frob:doc docs/index.md#session-persistence
 /** Drops the in-memory session, e.g. on logout. */
 export function clearSession(): void {
+  setHint(false);
   setCurrent(null);
 }
 
@@ -61,13 +88,17 @@ const RESTORE_TIMEOUT_MS = 3_000;
 
 // frob:ticket 01M4GS9A33TBP96SJ646TZCHZ0
 // frob:doc docs/index.md#session-persistence
-/** Restores the session after a reload from the HttpOnly cookie via GET /api/v1/me; resolves true when signed in, false (staying signed out) on any failure. */
+/** Restores the session after a reload from the HttpOnly cookie via GET /api/v1/me; resolves true when signed in, false (staying signed out) on any failure or when this browser never signed in (no request is made, so anonymous visitors see no 401). */
 export async function restoreSession(): Promise<boolean> {
+  if (!hasHint()) {
+    return false;
+  }
   try {
     const me = await fetchMe("", RESTORE_TIMEOUT_MS);
     saveSession({ token: "", userId: me.id, username: me.username, role: me.role });
     return true;
   } catch {
+    setHint(false);
     return false;
   }
 }

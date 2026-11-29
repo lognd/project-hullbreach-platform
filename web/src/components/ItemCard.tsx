@@ -1,6 +1,8 @@
+import { useState } from "react";
 import type { CatalogItem } from "@/api/store";
 import { Button, ButtonLink } from "@/components/Button";
 import { Notice } from "@/components/Notice";
+import { categoryLabel, formatCredits, previewPath } from "@/components/storeFormat";
 
 /** Where a card's purchase flow stands: nothing started, asking to confirm, or the request in flight. */
 export type BuyPhase = "idle" | "confirm" | "buying";
@@ -9,6 +11,8 @@ export type BuyPhase = "idle" | "confirm" | "buying";
 export type BuyControls = {
   phase: BuyPhase;
   error: string | null;
+  /** The player's balance; null while unknown (never disables Buy). */
+  balance: number | null;
   onBuy: () => void;
   onConfirm: () => void;
   onCancel: () => void;
@@ -16,22 +20,29 @@ export type BuyControls = {
 
 // frob:ticket 01M2H5T1242JFMB5A03JSDP5KP
 // frob:doc docs/index.md#store-page
-/** The preview image, or a bordered placeholder carrying the category initial when the item has none. */
+/** The 64x64 pixel-art preview at /items/<slug>.png; a bordered placeholder with the category initial when the file is missing or fails to load. */
 function Preview({ item }: { item: CatalogItem }) {
-  if (item.preview_url !== null) {
+  const [failed, setFailed] = useState(false);
+  if (!failed) {
     return (
       <img
-        src={item.preview_url}
-        alt={`Preview of ${item.name}`}
+        src={item.preview_url ?? previewPath(item.slug)}
+        alt={item.name}
+        width={64}
+        height={64}
         loading="lazy"
-        className="aspect-video w-full border border-line bg-paper object-cover"
+        onError={() => {
+          setFailed(true);
+        }}
+        style={{ imageRendering: "pixelated" }}
+        className="h-space-64 w-space-64 shrink-0 border border-line bg-paper object-contain"
       />
     );
   }
   return (
     <div
       aria-hidden="true"
-      className="flex aspect-video w-full items-center justify-center border border-line bg-paper font-display text-font-size-24 uppercase text-muted"
+      className="flex h-space-64 w-space-64 shrink-0 items-center justify-center border border-line bg-paper font-display text-font-size-24 uppercase text-muted"
     >
       {item.category.slice(0, 1)}
     </div>
@@ -53,6 +64,18 @@ function Actions({ item, buy }: { item: CatalogItem; buy: BuyControls | null }) 
     );
   }
   if (buy.phase === "idle") {
+    if (buy.balance !== null && buy.balance < item.price) {
+      return (
+        <div className="flex flex-col gap-space-4">
+          <Button variant="secondary" disabled aria-label={`Buy ${item.name}`}>
+            Buy
+          </Button>
+          <p className="m-space-0 text-font-size-12 text-muted">
+            Need {formatCredits(item.price - buy.balance)} more
+          </p>
+        </div>
+      );
+    }
     return (
       <Button variant="secondary" onClick={buy.onBuy} aria-label={`Buy ${item.name}`}>
         Buy
@@ -62,7 +85,7 @@ function Actions({ item, buy }: { item: CatalogItem; buy: BuyControls | null }) 
   return (
     <div className="flex flex-col gap-space-8">
       <p className="font-mono text-font-size-14 text-ink wrap-anywhere">
-        Spend {item.price} to buy {item.name}?
+        Spend {formatCredits(item.price)} to buy {item.name}?
       </p>
       <div className="flex flex-wrap gap-space-8">
         <Button
@@ -87,16 +110,18 @@ function Actions({ item, buy }: { item: CatalogItem; buy: BuyControls | null }) 
 export function ItemCard({ item, buy }: { item: CatalogItem; buy: BuyControls | null }) {
   return (
     <li className="flex min-w-space-0 flex-col gap-space-12 border border-line bg-panel p-space-16">
-      <Preview item={item} />
-      <div className="flex min-w-space-0 flex-col gap-space-4">
-        <h3 className="font-display text-font-size-16 text-ink wrap-anywhere">{item.name}</h3>
+      <div className="flex items-start gap-space-12">
+        <Preview item={item} />
+        <div className="flex min-w-space-0 flex-col gap-space-4">
+          <h3 className="font-display text-font-size-16 text-ink wrap-anywhere">{item.name}</h3>
         <p className="font-mono text-font-size-12 uppercase tracking-widest text-muted">
-          {item.category}
+          {categoryLabel(item.category)}
         </p>
+        </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-space-8">
         <span className="font-mono text-font-size-16 font-semibold tabular-nums text-ink">
-          {item.price}
+          {formatCredits(item.price)}
         </span>
         {item.owned ? (
           <span className="border border-accent px-space-8 py-space-4 font-mono text-font-size-12 uppercase tracking-widest text-accent">

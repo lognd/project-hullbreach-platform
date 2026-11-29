@@ -129,7 +129,7 @@ export function EloTrace({ ratings }: { ratings: readonly number[] }) {
         </svg>
         {enough ? null : (
           <p className="absolute left-1/2 top-1/2 m-space-0 w-max max-w-[90%] -translate-x-1/2 -translate-y-1/2 border border-line bg-panel px-space-12 py-space-8 text-center font-mono text-font-size-12 uppercase tracking-widest text-muted">
-            No data yet - play 2 matches
+            No data yet - ELO appears after 2 matches
           </p>
         )}
       </div>

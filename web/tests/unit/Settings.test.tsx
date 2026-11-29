@@ -88,9 +88,9 @@ describe("Settings page", () => {
     await user.type(screen.getByLabelText(/current password/i), "wrong");
     await user.click(screen.getByRole("button", { name: /save/i }));
 
-    await screen.findByText("current password is incorrect");
+    await screen.findByText("Current password is incorrect.");
     expect(screen.getByLabelText(/current password/i)).toHaveAccessibleDescription(
-      "current password is incorrect",
+      "Current password is incorrect.",
     );
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(loadSession()?.username).toBe("flagship");
@@ -125,14 +125,14 @@ describe("Settings page", () => {
     const user = userEvent.setup();
     render(<Settings />);
 
-    await user.clear(screen.getByLabelText(/display name/i));
-    await user.type(screen.getByLabelText(/display name/i), "admiral");
+    await user.clear(screen.getByLabelText(/^username/i));
+    await user.type(screen.getByLabelText(/^username/i), "admiral");
     await user.click(screen.getByRole("button", { name: /save/i }));
 
     expect(await screen.findByRole("status")).toHaveTextContent(/saved/i);
     expect(sentBody(fetchMock)).toEqual({ username: "admiral" });
     expect(loadSession()).toMatchObject({ token: "tok-1", username: "admiral" });
-    expect(screen.getByLabelText(/display name/i)).toHaveValue("admiral");
+    expect(screen.getByLabelText(/^username/i)).toHaveValue("admiral");
   });
 
   // frob:tests web/src/pages/Settings.tsx::Settings kind="unit"
@@ -142,12 +142,12 @@ describe("Settings page", () => {
     const user = userEvent.setup();
     render(<Settings />);
 
-    await user.clear(screen.getByLabelText(/display name/i));
-    await user.type(screen.getByLabelText(/display name/i), "taken");
+    await user.clear(screen.getByLabelText(/^username/i));
+    await user.type(screen.getByLabelText(/^username/i), "taken");
     await user.click(screen.getByRole("button", { name: /save/i }));
 
-    expect(await screen.findByLabelText(/display name/i)).toHaveAccessibleDescription(
-      "username already taken",
+    expect(await screen.findByLabelText(/^username/i)).toHaveAccessibleDescription(
+      /Username already taken\./,
     );
     expect(loadSession()?.username).toBe("flagship");
   });
@@ -158,10 +158,10 @@ describe("Settings page", () => {
     stubFetch(jsonResponse({ detail: "validation failed" }, 422));
     const user = userEvent.setup();
     render(<Settings />);
-    await user.type(screen.getByLabelText(/new password/i), "short");
+    await user.type(screen.getByLabelText(/new password/i), "long-enough-1");
     await user.type(screen.getByLabelText(/current password/i), "correct-horse");
     await user.click(screen.getByRole("button", { name: /save/i }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("validation failed");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Validation failed.");
 
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
     await user.click(screen.getByRole("button", { name: /save/i }));
@@ -178,7 +178,10 @@ describe("Settings page", () => {
 
     await user.click(screen.getByRole("button", { name: /save/i }));
 
-    expect(screen.getByRole("alert")).toHaveTextContent(/nothing to change/i);
+    const note = screen.getByRole("status");
+    expect(note).toHaveTextContent(/nothing to change/i);
+    expect(note).toHaveTextContent(/note/i);
+    expect(note).not.toHaveTextContent(/error/i);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

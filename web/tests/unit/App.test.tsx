@@ -23,4 +23,12 @@ describe("App", () => {
       screen.getByRole("region", { name: "Cookie notice" }),
     ).toBeInTheDocument();
   });
+
+  // frob:tests web/src/App.tsx::App kind="unit"
+  it("starts with a skip link that targets the main landmark id", () => {
+    render(<App />);
+    const skip = screen.getByRole("link", { name: "Skip to content" });
+    expect(skip).toHaveAttribute("href", "#main");
+    expect(document.querySelector("a")).toBe(skip);
+  });
 });

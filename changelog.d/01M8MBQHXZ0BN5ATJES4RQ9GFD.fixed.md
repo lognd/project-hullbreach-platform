@@ -1,0 +1,1 @@
+Fix the browser UX audit findings: visible Settings save feedback, up-front username and password rules, store credits and affordability, per-route page titles, no logged-out 401, a skip link, a collapsible mobile nav and clearer copy.

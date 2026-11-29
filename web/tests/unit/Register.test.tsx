@@ -6,7 +6,7 @@
 // the signal to move on to implementation.
 //
 // frob:ticket 01M2H5T10HEMPGEZ7JBHEZV0RC
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -119,7 +119,7 @@ describe("Register page", () => {
   );
 
   it(
-    "shows a generic validation error when the API rejects the payload with 422",
+    "shows a FastAPI-style 422 detail array inline next to the field it names",
     async () => {
       vi.stubGlobal(
         "fetch",
@@ -135,9 +135,14 @@ describe("Register page", () => {
       render(<Register />);
       await user.type(screen.getByLabelText(/username/i), "flagship");
       await user.type(screen.getByLabelText(/email/i), "flagship@example.com");
-      await user.type(screen.getByLabelText(/password/i), "short");
+      await user.type(screen.getByLabelText(/password/i), "longenough1");
       await user.click(screen.getByRole("button", { name: /register/i }));
-      expect(screen.getByRole("alert")).toBeInTheDocument();
+      await waitFor(() => {
+        const node = document.getElementById(
+          screen.getByLabelText(/password/i).getAttribute("aria-describedby") ?? "",
+        );
+        expect(node).toHaveTextContent("Too short.");
+      });
     },
   );
 
@@ -339,24 +344,26 @@ describe("Register page per-field errors", () => {
     const user = userEvent.setup();
     render(<Register />);
     await user.type(screen.getByLabelText(/username/i), "flagship");
-    await user.type(screen.getByLabelText(/email/i), "nope");
-    await user.type(screen.getByLabelText(/password/i), "1234");
+    await user.type(screen.getByLabelText(/email/i), "nope@x.y");
+    await user.type(screen.getByLabelText(/password/i), "longenough1");
     await user.click(screen.getByRole("button", { name: /register/i }));
 
-    const passwordNode = document.getElementById(
-      screen.getByLabelText(/password/i).getAttribute("aria-describedby") ?? "",
-    );
-    expect(passwordNode).toHaveTextContent(
-      "password must be at least 8 characters",
-    );
+    const passwordNode = await waitFor(() => {
+      const node = document.getElementById(
+        screen.getByLabelText(/password/i).getAttribute("aria-describedby") ?? "",
+      );
+      expect(node).toHaveTextContent("Password must be at least 8 characters.");
+      return node;
+    });
+    expect(passwordNode).not.toBeNull();
     const emailNode = document.getElementById(
       screen.getByLabelText(/email/i).getAttribute("aria-describedby") ?? "",
     );
-    expect(emailNode).toHaveTextContent("enter a valid email address");
+    expect(emailNode).toHaveTextContent("Enter a valid email address.");
   });
 
   // frob:tests web/src/pages/Register.tsx::Register kind="unit"
-  it("submits even when the browser would call the email invalid", async () => {
+  it("validates the rules before submitting: an empty or bad form never reaches the API", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValue(jsonResponse(REGISTER_422, 422));
@@ -365,6 +372,21 @@ describe("Register page per-field errors", () => {
     const user = userEvent.setup();
     render(<Register />);
     await user.type(screen.getByLabelText(/email/i), "nope");
+    await user.click(screen.getByRole("button", { name: /register/i }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    for (const label of [/username/i, /email/i, /password/i]) {
+      const node = document.getElementById(
+        screen.getByLabelText(label).getAttribute("aria-describedby") ?? "",
+      );
+      expect(node).not.toBeNull();
+    }
+    expect(screen.getAllByText(/3-32 characters/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/8-128 characters/i).length).toBeGreaterThan(0);
+    // Whatever the browser would say about the address, a plausible one does reach the API.
+    await user.clear(screen.getByLabelText(/email/i));
+    await user.type(screen.getByLabelText(/username/i), "flagship");
+    await user.type(screen.getByLabelText(/email/i), "a@b.c");
+    await user.type(screen.getByLabelText(/password/i), "longenough1");
     await user.click(screen.getByRole("button", { name: /register/i }));
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

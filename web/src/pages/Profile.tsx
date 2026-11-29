@@ -5,6 +5,7 @@ import { useSession } from "@/auth/session";
 import { Button, ButtonLink } from "@/components/Button";
 import { MatchColumns, MatchItem } from "@/components/MatchItem";
 import { Loading, Notice } from "@/components/Notice";
+import { formatCredits } from "@/components/storeFormat";
 import { Page } from "@/components/Page";
 import { EloTrace } from "@/components/EloTrace";
 import {
@@ -138,7 +139,7 @@ export function Profile() {
               />
             </>
           ) : null}
-          <StatTile label="Balance" value={me.currency} />
+          <StatTile label="Balance" value={formatCredits(me.currency)} />
         </dl>
       </Panel>
 

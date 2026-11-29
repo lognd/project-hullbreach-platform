@@ -75,7 +75,7 @@ export function Page({
     document.title = tabTitle;
   }, [tabTitle]);
   return (
-    <main className="flex w-full flex-1 flex-col text-ink">
+    <main id="main" tabIndex={-1} className="flex w-full flex-1 flex-col text-ink focus:outline-none">
       <div
         className={`mx-auto flex w-full ${WIDTH[width]} flex-col gap-space-24 px-space-16 py-space-32 sm:px-space-24 sm:py-space-48`}
       >

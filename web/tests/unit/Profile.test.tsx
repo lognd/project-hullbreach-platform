@@ -43,7 +43,7 @@ describe("Profile page", () => {
 
     expect(await screen.findByRole("heading", { name: "flagship" })).toBeInTheDocument();
     expect(screen.getByText("1236")).toBeInTheDocument();
-    expect(screen.getByText("450")).toBeInTheDocument();
+    expect(screen.getByText("450 credits")).toBeInTheDocument();
     expect(screen.getByText("Ember Hull")).toBeInTheDocument();
     expect(screen.getByText("Frost Plating")).toBeInTheDocument();
     const matches = screen.getByRole("heading", { name: "Recent matches" }).closest("section");

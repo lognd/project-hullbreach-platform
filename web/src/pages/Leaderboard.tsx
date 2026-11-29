@@ -211,6 +211,11 @@ export function Leaderboard() {
               </ul>
             </>
           ) : null}
+          {session !== null && board.me === null ? (
+            <p className="m-space-0 text-font-size-14 text-muted">
+              You are unranked - finish 2 matches to appear here.
+            </p>
+          ) : null}
           <p className="font-mono text-font-size-12 uppercase tracking-widest tabular-nums text-muted">
             {board.entries.length} shown of {board.total_players} ranked
           </p>
