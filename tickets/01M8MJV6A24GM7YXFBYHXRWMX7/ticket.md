@@ -4,11 +4,11 @@ title = "Move focus to the page heading on route change"
 type = "task"
 category = "todo"
 priority = "medium"
-points = 2
+points = 3
 parent = "01M8MKK3GEPJ9TEHG0QJCJ16QB"
 reporter = "lognd"
 created = "2026-11-29T21:19:43Z"
-updated = "2026-11-29T21:35:08Z"
+updated = "2026-11-29T23:09:07Z"
 scope = ["web/src/components/Header.tsx", "web/src/components/Page.tsx", "web/tests/unit/Header.test.tsx"]
 
 [[acceptance]]
