@@ -1,0 +1,13 @@
+kind = "create"
+title = "Stable block grid and larger touch targets in the design editor"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+parent = "01M8MJTCTNNRZC41TPK6QETXCF"
+scope = ["web/src/components/ship/**", "web/src/pages/DesignEditor.tsx", "web/tests/unit/DesignComponents.test.tsx"]
+acceptance = ["given a block placed at the grid edge, when the grid grows, then existing cells keep their on-screen size and position", "given a 390px wide phone viewport, when the editor opens, then cells are at least 24px and the keyboard hint is hidden on touch"]
+body = "UX round 2, tester B M1 and phone notes: the SVG viewBox grows mid-drag so cells rescale under the pointer, and phone cells are about 17px."
+at = "2026-11-29T21:19:50Z"
+actor = "lognd"
+rev = 1
