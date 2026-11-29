@@ -1,0 +1,12 @@
+kind = "create"
+title = "Record test coverage baseline for Python and web"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 2
+scope = ["coverage/**"]
+acceptance = ["given the full pytest and vitest suites, when they run with coverage, then a coverage report is recorded for each language"]
+body = "Attaches coverage reports so COV004 can measure both languages."
+at = "2026-11-29T21:35:16Z"
+actor = "lognd"
+rev = 1
