@@ -1,0 +1,12 @@
+kind = "create"
+title = "Design editor usability"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+scope = ["web/src/components/ship/**"]
+acceptance = ["a"]
+body = "b"
+at = "2026-11-29T21:33:32Z"
+actor = "lognd"
+rev = 1
