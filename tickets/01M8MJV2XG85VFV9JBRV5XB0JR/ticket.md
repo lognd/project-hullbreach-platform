@@ -5,10 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 2
-parent = "01M8MJTCTNNRZC41TPK6QETXCF"
+parent = "01M8MKK265YSVD89RYV9D36VC0"
 reporter = "lognd"
 created = "2026-11-29T21:19:40Z"
-updated = "2026-11-29T21:19:40Z"
+updated = "2026-11-29T21:33:02Z"
 labels = ["good-first"]
 scope = ["web/src/pages/Register.tsx", "web/tests/unit/Register.test.tsx"]
 
@@ -25,6 +25,6 @@ UX round 2, tester A finding 6: registration ends on a dead-end screen asking th
 
 ## Start here
 
-- Files to read first: <TODO: list the files>
-- Test command: <TODO: the command that runs the tests>
-- Who to ask: <TODO: a handle or channel>
+- Files to read first: web/src/pages/Register.tsx and web/src/session
+- Test command: npm test (in web/)
+- Who to ask: the platform team (open a PR comment on the polish branch)
