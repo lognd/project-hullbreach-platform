@@ -558,6 +558,7 @@ Every non-2xx API body is `{detail, field, errors: [{field, detail}]}`;
 `error_content` builds it for designs, store, and `/me` routes; the
 validation handler builds it for 422s. Messages are written for people and
 never echo the submitted value.
+
 - Security headers on every response: `X-Content-Type-Options: nosniff`,
   `Referrer-Policy`, a restrictive API `Content-Security-Policy`, and
   `Cache-Control: no-store` on auth responses.
