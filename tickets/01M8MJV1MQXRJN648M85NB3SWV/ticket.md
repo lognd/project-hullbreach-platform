@@ -5,10 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 2
-parent = "01M8MJTCTNNRZC41TPK6QETXCF"
+parent = "01M8MKK45T0VAJS0PQNX633SM3"
 reporter = "lognd"
 created = "2026-11-29T21:19:38Z"
-updated = "2026-11-29T21:19:38Z"
+updated = "2026-11-29T21:33:00Z"
 labels = ["good-first"]
 scope = ["src/hullbreach_server/api/designs.py", "tests/unit/test_designs.py"]
 
@@ -25,6 +25,6 @@ UX round 2, tester C L7: an RTL override in a design name can visually spoof nam
 
 ## Start here
 
-- Files to read first: <TODO: list the files>
-- Test command: <TODO: the command that runs the tests>
-- Who to ask: <TODO: a handle or channel>
+- Files to read first: src/hullbreach_server/api/designs.py
+- Test command: uv run --locked pytest tests/unit -q
+- Who to ask: the platform team (open a PR comment on the polish branch)
