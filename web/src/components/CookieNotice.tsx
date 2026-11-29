@@ -39,7 +39,7 @@ export function CookieNotice() {
   return (
     <section
       aria-label="Cookie notice"
-      className="sticky bottom-space-0 z-40 border-t border-line bg-paper px-space-16 py-space-8 sm:px-space-24"
+      className="sticky bottom-space-0 z-overlay border-t border-line bg-paper px-space-16 py-space-8 sm:px-space-24"
     >
       <Notice tone="info">
         <p className="m-space-0 max-w-[40rem]">

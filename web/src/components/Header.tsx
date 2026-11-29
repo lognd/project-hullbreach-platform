@@ -91,14 +91,14 @@ export function Header() {
         onClick={() => {
           setOpen((value) => !value);
         }}
-        className="order-2 border border-accent px-space-16 py-space-12 font-mono text-font-size-14 font-medium uppercase tracking-wider text-ink hover:bg-panel sm:hidden"
+        className="order-2 flex border border-accent px-space-16 py-space-12 font-mono text-font-size-14 font-medium uppercase tracking-wider text-ink hover:bg-panel sm:hidden"
       >
         Menu
       </button>
       <nav
         aria-label="Account"
         id="site-nav"
-        className={`order-3 w-full flex-col items-stretch gap-x-space-16 gap-y-space-4 sm:order-2 sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center ${open ? "flex" : "hidden"}`}
+        className={`order-3 flex w-full flex-col items-stretch gap-x-space-16 gap-y-space-4 sm:order-2 sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center ${open ? "" : "max-sm:hidden"}`}
       >
         <NavLink href="/leaderboard" label="Leaderboard" current={pathname} />
         <NavLink href="/store" label="Store" current={pathname} />
