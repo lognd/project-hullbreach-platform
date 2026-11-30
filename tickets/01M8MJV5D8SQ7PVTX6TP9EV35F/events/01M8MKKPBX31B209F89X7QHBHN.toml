@@ -1,0 +1,14 @@
+kind = "field"
+field = "body"
+old = "UX round 2, tester A finding 1: a fresh account cannot try buy or equip because every item is out of reach. Decide between a starter grant and a clearer CTA, then implement and document it."
+new = """
+UX round 2, tester A finding 1: a fresh account cannot try buy or equip because every item is out of reach. Decide between a starter grant and a clearer CTA, then implement and document it.
+
+## Start here
+
+- Files to read first: web/src/pages/Store.tsx and src/hullbreach_server/services/currency.py
+- Test command: uv run --locked pytest tests/unit -q; npm test (in web/)
+- Who to ask: the platform team (open a PR comment on the polish branch)"""
+at = "2026-11-29T21:33:06Z"
+actor = "lognd"
+rev = 1

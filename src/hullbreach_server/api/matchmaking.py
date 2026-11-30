@@ -15,11 +15,11 @@ from hullbreach_server.auth import AuthContext, ErrorDetail, get_current_user
 from hullbreach_server.db import get_db
 from hullbreach_server.logging import get_logger
 from hullbreach_server.services.equip import equipped_skin
+from hullbreach_server.services.matches import current_rating
 from hullbreach_server.services.matchmaking import (
     MatchmakingQueue,
     QueueError,
     QueueStatus,
-    rating_of,
 )
 
 _log = get_logger(__name__)
@@ -82,7 +82,7 @@ def join_queue(
     queue: MatchmakingQueue = Depends(get_queue),
 ) -> QueueStatus | JSONResponse:
     """Join the queue at the caller's current rating (idempotent while queued)."""
-    result = queue.join(ctx.user.id, rating_of(db, ctx.user.id))
+    result = queue.join(ctx.user.id, current_rating(db, ctx.user.id))
     if result.is_err:
         return JSONResponse(status_code=409, content=result.danger_err.model_dump())
     return _with_skins(db, ctx.user.id, result.danger_ok)

@@ -20,15 +20,33 @@ EMAIL_MAX_LENGTH = 254
 PASSWORD_MAX_LENGTH = 128
 _USERNAME_PATTERN = r"^[A-Za-z0-9_.-]+$"
 
+# Reserved: account deletion renames users to `deleted-<hex>`, so a player
+# who registered such a name could be collided with (or squatted on).
+RESERVED_USERNAME_PREFIX = "deleted-"
+
+
+def check_username_allowed(value: str) -> str:
+    """Refuse the reserved anonymised-account prefix; return `value` otherwise."""
+    if value.lower().startswith(RESERVED_USERNAME_PREFIX):
+        raise ValueError(f"username must not start with {RESERVED_USERNAME_PREFIX!r}")
+    return value
+
+
+def check_password_strength(value: str, username: str | None) -> str:
+    """Refuse digits-only passwords and one equal to `username`; else return it."""
+    if value.isdigit():
+        raise ValueError("password must not be only digits")
+    if username is not None and value.lower() == username.lower():
+        raise ValueError("password must not match the username")
+    return value
+
 
 # frob:doc docs/index.md#auth-api
-# noqa: E501  # frob:tests tests/unit/test_auth_register.py::test_register_password_too_short_returns_422
+# frob:tests tests/unit/test_auth_register.py::test_register_password_too_short_returns_422
 # frob:tests tests/unit/test_auth_register.py::test_register_malformed_email_returns_422
-# noqa: E501  # frob:tests tests/unit/test_auth_register.py::test_register_role_field_is_never_accepted_as_input
+# frob:tests tests/unit/test_auth_register.py::test_register_role_field_is_never_accepted_as_input
 class RegisterRequest(BaseModel):
     """POST /api/v1/auth/register's request body; `role` is deliberately not a field."""
-
-    model_config = {}
 
     # frob:invariant INV-002
     username: str = Field(
@@ -40,21 +58,22 @@ class RegisterRequest(BaseModel):
 
     @field_validator("email")
     @classmethod
-    def _lowercase_email(cls, value: str) -> str:
+    def lowercase_email(cls, value: str) -> str:
         """Store emails lower-cased so uniqueness is case-insensitive."""
         return value.lower()
 
     # frob:ticket 01M5XX28K491XN5RNGABW0Q5RP
     @field_validator("password")
     @classmethod
-    def _reject_weak_password(cls, value: str, info: ValidationInfo) -> str:
+    def reject_weak_password(cls, value: str, info: ValidationInfo) -> str:
         """Refuse digits-only passwords and a password equal to the username."""
-        if value.isdigit():
-            raise ValueError("password must not be only digits")
-        username = info.data.get("username")
-        if username is not None and value.lower() == username.lower():
-            raise ValueError("password must not match the username")
-        return value
+        return check_password_strength(value, info.data.get("username"))
+
+    @field_validator("username")
+    @classmethod
+    def reserved_username(cls, value: str) -> str:
+        """Refuse the reserved `deleted-` prefix."""
+        return check_username_allowed(value)
 
 
 # frob:doc docs/index.md#player-api
@@ -85,9 +104,25 @@ class UpdateMeRequest(BaseModel):
     # frob:invariant INV-002
     current_password: str | None = Field(default=None, max_length=PASSWORD_MAX_LENGTH)
 
+    @field_validator("username")
+    @classmethod
+    def reserved_username(cls, value: str | None) -> str | None:
+        """Refuse the reserved `deleted-` prefix."""
+        return None if value is None else check_username_allowed(value)
+
+    @field_validator("password")
+    @classmethod
+    def reject_weak_password(
+        cls, value: str | None, info: ValidationInfo
+    ) -> str | None:
+        """Apply the registration password rules to a changed password."""
+        if value is None:
+            return None
+        return check_password_strength(value, info.data.get("username"))
+
     @field_validator("email")
     @classmethod
-    def _lowercase_email(cls, value: str | None) -> str | None:
+    def lowercase_email(cls, value: str | None) -> str | None:
         """Store emails lower-cased so uniqueness is case-insensitive."""
         return None if value is None else value.lower()
 
@@ -105,8 +140,8 @@ class DeleteMeRequest(BaseModel):
 
 
 # frob:doc docs/index.md#auth-api
-# noqa: E501  # frob:tests tests/unit/test_auth_register.py::test_register_valid_request_returns_201_with_player_defaults
-# noqa: E501  # frob:tests tests/unit/test_auth_register.py::test_register_response_never_exposes_password_hash
+# frob:tests tests/unit/test_auth_register.py::test_register_valid_request_returns_201_with_player_defaults
+# frob:tests tests/unit/test_auth_register.py::test_register_response_never_exposes_password_hash
 class UserProfile(BaseModel):
     """The profile shape every auth endpoint that returns a user echoes.
 
@@ -114,8 +149,6 @@ class UserProfile(BaseModel):
     (`services.currency.balance`); `rating` is the current ELO
     (`services.matches.current_rating`).
     """
-
-    model_config = {}
 
     id: uuid.UUID
     username: str
@@ -125,7 +158,7 @@ class UserProfile(BaseModel):
     rating: int
     created_at: datetime
 
-    # noqa: E501  # frob:tests tests/unit/test_auth_register.py::test_register_valid_request_returns_201_with_player_defaults
+    # frob:tests tests/unit/test_auth_register.py::test_register_valid_request_returns_201_with_player_defaults
     @classmethod
     def from_user(cls, user: User, rating: int, currency: int) -> UserProfile:
         """Build a UserProfile from a `User` row, current `rating` and `currency`."""
@@ -141,11 +174,9 @@ class UserProfile(BaseModel):
 
 
 # frob:doc docs/index.md#auth-api
-# noqa: E501  # frob:tests tests/unit/test_auth_login.py::test_login_password_min_length_still_enforced_by_schema
+# frob:tests tests/unit/test_auth_login.py::test_login_password_min_length_still_enforced_by_schema
 class LoginRequest(BaseModel):
     """POST /api/v1/auth/login's request body; bounded (INV-002), no password min_length."""  # noqa: E501
-
-    model_config = {}
 
     # frob:invariant INV-002
     username: str = Field(min_length=1, max_length=USERNAME_MAX_LENGTH)
@@ -154,27 +185,23 @@ class LoginRequest(BaseModel):
 
 
 # frob:doc docs/index.md#auth-api
-# noqa: E501  # frob:tests tests/unit/test_auth_login.py::test_login_valid_credentials_returns_200_with_token_and_user
+# frob:tests tests/unit/test_auth_login.py::test_login_valid_credentials_returns_200_with_token_and_user
 class LoginResponse(BaseModel):
     """POST /api/v1/auth/login's 200 response body."""
-
-    model_config = {}
 
     token: str
     user: UserProfile
 
 
 # frob:doc docs/index.md#auth-api
-# noqa: E501  # frob:tests tests/unit/test_auth_game.py::test_session_endpoint_returns_player_id_and_role_for_valid_token
-# noqa: E501  # frob:tests tests/unit/test_auth_game.py::test_session_endpoint_omits_username_and_email
+# frob:tests tests/unit/test_auth_game.py::test_session_endpoint_returns_player_id_and_role_for_valid_token
+# frob:tests tests/unit/test_auth_game.py::test_session_endpoint_omits_username_and_email
 class SessionInfo(BaseModel):
     """GET /api/v1/auth/session's 200 response body; deliberately minimal.
 
     No username/email -- the game server's only need is "who is this and
     what can they do".
     """
-
-    model_config = {}
 
     user_id: uuid.UUID
     role: Role
@@ -184,16 +211,12 @@ class SessionInfo(BaseModel):
 class ErrorDetail(BaseModel):
     """Body of a plain auth failure (401, 403, 429): a single `detail` message."""
 
-    model_config = {}
-
     detail: str
 
 
 # frob:doc docs/index.md#auth-api
 class ConflictResponse(BaseModel):
     """Body of register's 409: which field is already taken, and a message."""
-
-    model_config = {}
 
     detail: str
     field: str

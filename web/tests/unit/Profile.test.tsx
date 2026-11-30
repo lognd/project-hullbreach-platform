@@ -43,7 +43,7 @@ describe("Profile page", () => {
 
     expect(await screen.findByRole("heading", { name: "flagship" })).toBeInTheDocument();
     expect(screen.getByText("1236")).toBeInTheDocument();
-    expect(screen.getByText("450")).toBeInTheDocument();
+    expect(screen.getByText("450 credits")).toBeInTheDocument();
     expect(screen.getByText("Ember Hull")).toBeInTheDocument();
     expect(screen.getByText("Frost Plating")).toBeInTheDocument();
     const matches = screen.getByRole("heading", { name: "Recent matches" }).closest("section");
@@ -96,7 +96,7 @@ describe("Profile page", () => {
     signIn();
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(jsonResponse({ detail: "invalid or expired token" }, 401)),
+      vi.fn().mockResolvedValue(jsonResponse({ detail: "invalid or expired token" }, 403)),
     );
     render(<Profile />);
 

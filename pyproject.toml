@@ -61,6 +61,15 @@ hullbreach_server = ["py.typed", "logging/config.toml"]
 testpaths = ["tests"]
 addopts = "-q"
 pythonpath = ["src", "."]
+# Third-party noise we cannot fix here is filtered by exact message; our own
+# warnings stay visible. The sqlite pair is alembic autogenerate declining to
+# compare our lower(email)/lower(username) expression indexes on SQLite.
+filterwarnings = [
+    "ignore:Using `httpx` with `starlette.testclient`:Warning",
+    "ignore:The anyio.abc.BlockingPortal alias:DeprecationWarning",
+    "ignore:Skipped unsupported reflection of expression-based index:sqlalchemy.exc.SAWarning",
+    "ignore:autogenerate skipping metadata-specified expression-based index:UserWarning",
+]
 
 [tool.ruff]
 line-length = 88
@@ -68,6 +77,22 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I"]
+
+# Long frob directive comments are exempt from E501 (no per-line noqa needed).
+task-tags = [
+    "TODO",
+    "FIXME",
+    "frob:tests",
+    "frob:doc",
+    "frob:ticket",
+    "frob:accept",
+    "frob:todo",
+    "frob:invariant",
+    "frob:waive",
+]
+
+[tool.ruff.lint.pycodestyle]
+ignore-overlong-task-comments = true
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["E501"]

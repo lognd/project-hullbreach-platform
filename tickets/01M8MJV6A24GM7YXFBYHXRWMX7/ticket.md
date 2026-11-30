@@ -1,0 +1,25 @@
++++
+id = "01M8MJV6A24GM7YXFBYHXRWMX7"
+title = "Move focus to the page heading on route change"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01M8MKK3GEPJ9TEHG0QJCJ16QB"
+reporter = "lognd"
+created = "2026-11-29T21:19:43Z"
+updated = "2026-11-29T23:09:07Z"
+scope = ["web/src/components/Header.tsx", "web/src/components/Page.tsx", "web/tests/unit/Header.test.tsx"]
+
+[[acceptance]]
+text = "given a route change, when the new page renders, then focus moves to its main heading"
+bound = false
++++
+
+UX round 2, tester C L3 and L4 (accessibility).
+
+## Start here
+
+- Files to read first: web/src/components and web/src/App.tsx
+- Test command: npm test (in web/)
+- Who to ask: the platform team (open a PR comment on the polish branch)

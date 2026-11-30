@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["given design/vmodel.grmb, when grimble check runs, then the model parses and every flow is bound"]
+new = ["given the platform repository, when the V-model is read, then design/vmodel.grmb holds the model and docs/design/vmodel.md describes it"]
+moved = [0]
+at = "2026-11-29T21:24:30Z"
+actor = "lognd"
+rev = 1

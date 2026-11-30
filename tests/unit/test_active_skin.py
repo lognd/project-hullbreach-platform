@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
 
 from hullbreach_server.db.models.inventory import EquippedSkin, InventoryEntry
 from hullbreach_server.db.models.item import Item
+from tests.unit.clock import FIXED_NOW
 
 _EQUIP = "/api/v1/me/equipped"
 _ME = "/api/v1/me"
@@ -24,9 +24,7 @@ def _item(db_session) -> Item:
 def _own(db_session, user, item) -> None:
     """Grant `item` to `user` without going through the store."""
     db_session.add(
-        InventoryEntry(
-            user_id=user.id, item_id=item.id, acquired_at=datetime.now(timezone.utc)
-        )
+        InventoryEntry(user_id=user.id, item_id=item.id, acquired_at=FIXED_NOW)
     )
     db_session.commit()
 
@@ -179,9 +177,7 @@ def test_unequip_leaves_other_players_alone(client, db_session, pilots) -> None:
     _own(db_session, rival, item)
     client.put(_EQUIP, json={"item_id": str(item.id)}, headers=headers)
     db_session.add(
-        EquippedSkin(
-            user_id=rival.id, item_id=item.id, equipped_at=datetime.now(timezone.utc)
-        )
+        EquippedSkin(user_id=rival.id, item_id=item.id, equipped_at=FIXED_NOW)
     )
     db_session.commit()
 
@@ -190,3 +186,27 @@ def test_unequip_leaves_other_players_alone(client, db_session, pilots) -> None:
 
     assert db_session.get(EquippedSkin, me.id) is None
     assert db_session.get(EquippedSkin, rival.id) is not None
+
+
+# frob:ticket 01M5XYWVF56BWJXQ43EBP9FP8F
+def test_unequip_database_failure_is_503_never_500(
+    client, db_session, pilots, monkeypatch
+) -> None:
+    """Given the commit failing, when unequipped, then it is a retryable 503."""
+    from sqlalchemy.exc import OperationalError
+    from sqlalchemy.orm import Session
+
+    headers, me, _ = pilots
+    item = _item(db_session)
+    _own(db_session, me, item)
+    client.put(_EQUIP, json={"item_id": str(item.id)}, headers=headers)
+
+    def _boom(*_args, **_kwargs):
+        raise OperationalError("delete", {}, Exception("down"))
+
+    monkeypatch.setattr(Session, "commit", _boom)
+
+    response = client.delete(_EQUIP, headers=headers)
+
+    assert response.status_code == 503
+    assert "try again" in response.json()["detail"]

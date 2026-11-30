@@ -1,4 +1,7 @@
 import { apiFetch } from "@/api/auth";
+import { createLogger } from "@/logging/logger";
+
+const log = createLogger("[ready]");
 
 /** Path of the readiness endpoint (T-0012). */
 const READY_PATH = "/api/v1/ready";
@@ -18,10 +21,10 @@ export async function checkReady(): Promise<BackendStatus> {
     if (response.ok) {
       return "up";
     }
-    console.warn(`backend not ready: HTTP ${String(response.status)}`);
+    log.warn(`backend not ready: HTTP ${String(response.status)}`);
     return "down";
   } catch (error) {
-    console.warn("backend ready probe failed", error);
+    log.warn("backend ready probe failed", error);
     return "down";
   }
 }

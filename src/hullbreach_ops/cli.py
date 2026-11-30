@@ -10,9 +10,7 @@ with the instructions a beginner is reading.
 from __future__ import annotations
 
 import argparse
-import logging
 import os
-import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -21,6 +19,7 @@ from typani import Result
 from hullbreach_ops.console import Console
 from hullbreach_ops.context import OpsContext
 from hullbreach_ops.errors import OpsError
+from hullbreach_ops.logging_config import log_to_file
 from hullbreach_ops.settings import OpsSettings, find_root
 from hullbreach_server.logging import get_logger
 
@@ -44,7 +43,6 @@ COMMANDS = {
     "lan": "start so other computers on the network can connect",
     "grant-credits": "DEMO ONLY: add credits to an account (needs demo mode)",
 }
-_LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 
 
 # frob:tests tests/unit/test_ops_cli.py::test_every_command_is_wired
@@ -101,18 +99,6 @@ def add_ops_commands(sub: argparse._SubParsersAction) -> None:
                 dest="bind_host",
                 help="address to listen on (default: HULLBREACH_HOST or 127.0.0.1)",
             )
-
-
-def _log_to_file(logs_dir: Path) -> None:
-    """Send log records to ops.log instead of the terminal the operator reads."""
-    logs_dir.mkdir(parents=True, exist_ok=True)
-    handler = logging.FileHandler(logs_dir / "ops.log", encoding="utf-8")
-    handler.setFormatter(logging.Formatter(_LOG_FORMAT))
-    handler.setLevel(logging.DEBUG)
-    root = logging.getLogger()
-    for old in list(root.handlers):
-        root.removeHandler(old)
-    root.addHandler(handler)
 
 
 def _report(console: Console, error: OpsError) -> None:
@@ -185,12 +171,12 @@ def _dispatch(ctx: OpsContext, args: argparse.Namespace) -> int:
     return 0
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_cli.py::test_run_ops_outside_a_checkout_explains_where_to_run
+# frob:tests tests/unit/test_ops_cli.py::test_run_ops_outside_a_checkout_explains_where_to_run
 # frob:tests tests/unit/test_ops_cli.py::test_run_ops_reports_a_bad_port_setting
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 def run_ops(args: argparse.Namespace, console: Console | None = None) -> int:
     """Entry point for the operator subcommands; returns the process exit code."""
-    console = console or Console(sys.stdout, color=sys.stdout.isatty())
+    console = console or Console.for_terminal()
     root = find_root(Path.cwd()) or find_root(Path(__file__).resolve().parent)
     if root is None:
         _report(
@@ -209,7 +195,7 @@ def run_ops(args: argparse.Namespace, console: Console | None = None) -> int:
         _report(console, loaded.danger_err)
         return 1
     settings = loaded.danger_ok
-    _log_to_file(settings.logs_dir)
+    log_to_file(settings.logs_dir)
     _log.info("ops: command=%s root=%s", args.command, root)
     ctx = OpsContext(settings=settings, console=console)
     return _dispatch(ctx, args)

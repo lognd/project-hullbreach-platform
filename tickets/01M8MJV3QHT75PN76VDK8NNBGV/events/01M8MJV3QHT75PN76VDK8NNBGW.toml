@@ -1,0 +1,22 @@
+kind = "create"
+title = "Redirect signed-in visitors away from login and register"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 1
+parent = "01M8MJTCTNNRZC41TPK6QETXCF"
+labels = ["good-first"]
+scope = ["web/src/pages/Login.tsx", "web/src/pages/Register.tsx", "web/tests/unit/Login.test.tsx"]
+acceptance = ["given a signed-in user, when they open /login or /register, then they are sent to their profile"]
+body = """
+UX round 2, tester C L9: both forms render for a signed-in user.
+
+## Start here
+
+- Files to read first: <TODO: list the files>
+- Test command: <TODO: the command that runs the tests>
+- Who to ask: <TODO: a handle or channel>
+"""
+at = "2026-11-29T21:19:41Z"
+actor = "lognd"
+rev = 1

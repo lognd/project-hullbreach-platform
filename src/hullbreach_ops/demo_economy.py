@@ -83,9 +83,9 @@ def _ensure_grant(db: Session, username: str) -> bool:
 
 
 # frob:ticket 01M5W1ZC213G9EHBYDS2SZQ970
-# noqa: E501  # frob:tests tests/unit/test_ops_demo_economy.py::test_ensure_demo_economy_grants_once_and_adds_items
-# noqa: E501  # frob:tests tests/unit/test_ops_demo_economy.py::test_ensure_demo_economy_without_the_pilot_still_adds_items
-# noqa: E501  # frob:tests tests/unit/test_ops_demo_economy.py::test_ensure_demo_economy_reports_a_missing_schema
+# frob:tests tests/unit/test_ops_demo_economy.py::test_ensure_demo_economy_grants_once_and_adds_items
+# frob:tests tests/unit/test_ops_demo_economy.py::test_ensure_demo_economy_without_the_pilot_still_adds_items
+# frob:tests tests/unit/test_ops_demo_economy.py::test_ensure_demo_economy_reports_a_missing_schema
 # frob:doc docs/index.md#one-command-demo
 def ensure_demo_economy(database_url: str, username: str) -> Result[bool, OpsError]:
     """Grant `username` the demo balance and add cheap items; Ok(True) if changed."""

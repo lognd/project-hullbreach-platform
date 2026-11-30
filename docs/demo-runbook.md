@@ -1,5 +1,7 @@
 # Demo runbook
 
+Status: current
+
 One page for the live demo. For a timed, minute-by-minute show see the [demo script](demo-script.md).
 Every command below is a real `Makefile`
 target or documented in the [README](../README.md); nothing here is new.

@@ -12,13 +12,13 @@ export function Footer() {
       <StatusIndicator />
       <AppLink
         href="/cookie-policy"
-        className="py-space-8 underline underline-offset-4 hover:text-ink"
+        className="inline-flex items-center py-space-16 underline underline-offset-4 hover:text-ink"
       >
         Cookie policy
       </AppLink>
       <AppLink
         href="/data-policy"
-        className="py-space-8 underline underline-offset-4 hover:text-ink"
+        className="inline-flex items-center py-space-16 underline underline-offset-4 hover:text-ink"
       >
         Data policy
       </AppLink>

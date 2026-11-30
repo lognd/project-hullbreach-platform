@@ -64,6 +64,7 @@ def test_register_duplicate_email_returns_409_with_field(client) -> None:
 
 
 # frob:ticket 01M2H5T10GG1ZY60EPCZXAF8E7
+# frob:tests src/hullbreach_server/auth/schemas.py::RegisterRequest.reject_weak_password kind="unit"
 def test_register_password_too_short_returns_422(client) -> None:
     """A password under 8 characters fails pydantic validation with 422."""
     response = client.post(
@@ -113,6 +114,7 @@ def test_register_username_over_32_chars_returns_422(client) -> None:
     assert response.status_code == 422
 
 
+# frob:tests src/hullbreach_server/auth/schemas.py::RegisterRequest.reserved_username kind="unit"
 def test_register_rejects_blank_short_and_odd_usernames(client) -> None:
     # frob:tests src/hullbreach_server/auth/schemas.py::RegisterRequest kind="unit"
     for bad in ("", "  ", "ab", "has space", "new\nline"):
@@ -147,6 +149,7 @@ def test_register_email_over_254_chars_returns_422(client) -> None:
     assert response.status_code == 422
 
 
+# frob:tests src/hullbreach_server/auth/schemas.py::RegisterRequest.lowercase_email kind="unit"
 def test_register_duplicate_is_case_insensitive_for_username_and_email(
     client,
 ) -> None:
@@ -207,3 +210,14 @@ def test_user_created_at_is_timezone_aware_on_every_backend(client) -> None:
     response = client.post("/api/v1/auth/register", json=_register_payload())
     created = response.json()["created_at"]
     assert created.endswith("Z") or "+00:00" in created
+
+
+# frob:ticket 01M2H5T10GG1ZY60EPCZXAF8E7
+def test_register_refuses_the_reserved_deleted_username_prefix(client) -> None:
+    """deleted-<x> usernames are reserved for anonymised accounts."""
+    response = client.post(
+        "/api/v1/auth/register",
+        json=_register_payload(username="Deleted-0123456789abcdef"),
+    )
+
+    assert response.status_code == 422

@@ -1,5 +1,7 @@
 # Backlog cross-reference
 
+Status: current
+
 Jira -> frob reconciliation for the platform repo (unit B6 of [project-hullbreach-game/docs/design/frob-and-backlog.md](https://github.com/lognd/project-hullbreach-game/blob/main/docs/design/frob-and-backlog.md), section 4). This repo is [project-hullbreach-platform](https://github.com/lognd/project-hullbreach-platform).
 
 ## Jira -> frob map

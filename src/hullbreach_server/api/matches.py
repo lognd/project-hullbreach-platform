@@ -22,11 +22,11 @@ _RECORD_ERROR_STATUS = {"unknown_player": 404, "conflict": 409, "rating": 500}
 
 
 # frob:ticket 01M2H5T11PZ6JDPS66PNFRX5S2
-# noqa: E501  # frob:tests tests/unit/test_matches_record.py::test_post_match_records_match_stats_and_rates_both_players
-# noqa: E501  # frob:tests tests/unit/test_matches_record.py::test_post_match_twice_with_same_id_is_one_match_and_one_rating
-# noqa: E501  # frob:tests tests/unit/test_matches_record.py::test_post_match_without_a_valid_server_key_is_401
-# noqa: E501  # frob:tests tests/unit/test_matches_record.py::test_post_match_with_only_a_player_bearer_token_is_401
-# noqa: E501  # frob:tests tests/unit/test_matches_record.py::test_post_match_openapi_documents_the_contract
+# frob:tests tests/unit/test_matches_record.py::test_post_match_records_match_stats_and_rates_both_players
+# frob:tests tests/unit/test_matches_record.py::test_post_match_twice_with_same_id_is_one_match_and_one_rating
+# frob:tests tests/unit/test_matches_record.py::test_post_match_without_a_valid_server_key_is_401
+# frob:tests tests/unit/test_matches_record.py::test_post_match_with_only_a_player_bearer_token_is_401
+# frob:tests tests/unit/test_matches_record.py::test_post_match_openapi_documents_the_contract
 # frob:doc docs/index.md#matches
 @router.post(
     "",

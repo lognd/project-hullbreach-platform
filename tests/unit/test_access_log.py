@@ -30,6 +30,7 @@ def _ours(caplog) -> str:
     )
 
 
+# frob:tests src/hullbreach_server/app/access_log.py::AccessLogMiddleware.__call__ kind="unit"
 def test_authenticated_request_logs_method_path_status_ms_and_user(
     client, pilots, caplog
 ) -> None:

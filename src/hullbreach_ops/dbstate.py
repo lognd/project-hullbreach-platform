@@ -51,7 +51,7 @@ _CONNECT_REASONS = (
 )
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_dbstate.py::test_dbstate_reports_connect_migration_and_seed_state
+# frob:tests tests/unit/test_ops_dbstate.py::test_dbstate_reports_connect_migration_and_seed_state
 # frob:tests tests/unit/test_ops_dbstate.py::test_connect_explains_why_it_failed
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 def connect(database_url: str) -> Result[None, OpsError]:
@@ -76,7 +76,7 @@ def connect(database_url: str) -> Result[None, OpsError]:
     return Err(OpsError(message=message))
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_dbstate.py::test_dbstate_reports_connect_migration_and_seed_state
+# frob:tests tests/unit/test_ops_dbstate.py::test_dbstate_reports_connect_migration_and_seed_state
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 class MigrationState(BaseModel):
     """Which Alembic revisions the database is at, and which are the newest."""
@@ -90,7 +90,7 @@ class MigrationState(BaseModel):
         return sorted(self.current) == sorted(self.heads)
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_dbstate.py::test_dbstate_reports_connect_migration_and_seed_state
+# frob:tests tests/unit/test_ops_dbstate.py::test_dbstate_reports_connect_migration_and_seed_state
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 def migration_state(database_url: str) -> Result[MigrationState, OpsError]:
     """Compare the database's Alembic revision with the newest one shipped."""
@@ -110,7 +110,7 @@ def migration_state(database_url: str) -> Result[MigrationState, OpsError]:
     return Ok(MigrationState(current=current, heads=heads))
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_dbstate.py::test_dbstate_reports_connect_migration_and_seed_state
+# frob:tests tests/unit/test_ops_dbstate.py::test_dbstate_reports_connect_migration_and_seed_state
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 def migrate(database_url: str) -> Result[None, OpsError]:
     """Apply every pending migration (the same code as `db upgrade`)."""
@@ -119,7 +119,7 @@ def migrate(database_url: str) -> Result[None, OpsError]:
     )
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_dbstate.py::test_dbstate_reports_connect_migration_and_seed_state
+# frob:tests tests/unit/test_ops_dbstate.py::test_dbstate_reports_connect_migration_and_seed_state
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 class SeedState(BaseModel):
     """How much of the seed data is present: catalog items and admin accounts."""
@@ -128,7 +128,7 @@ class SeedState(BaseModel):
     admins: int
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_dbstate.py::test_dbstate_reports_connect_migration_and_seed_state
+# frob:tests tests/unit/test_ops_dbstate.py::test_dbstate_reports_connect_migration_and_seed_state
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 def seed_state(database_url: str) -> Result[SeedState, OpsError]:
     """Count catalog items and admin accounts."""
@@ -152,8 +152,8 @@ def seed_state(database_url: str) -> Result[SeedState, OpsError]:
     return Ok(SeedState(items=int(items), admins=int(admins)))
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_dbstate.py::test_dbstate_reports_connect_migration_and_seed_state
-# noqa: E501  # frob:tests tests/unit/test_ops_dbstate.py::test_run_seed_explains_a_missing_admin_password
+# frob:tests tests/unit/test_ops_dbstate.py::test_dbstate_reports_connect_migration_and_seed_state
+# frob:tests tests/unit/test_ops_dbstate.py::test_run_seed_explains_a_missing_admin_password
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 def run_seed(database_url: str) -> Result[None, OpsError]:
     """Load the catalog and first admin (the same code as `db seed`)."""
@@ -175,7 +175,7 @@ def run_seed(database_url: str) -> Result[None, OpsError]:
     return Err(OpsError(message=f"seeding failed: {err}", fix=fix))
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_dbstate.py::test_dbstate_reports_connect_migration_and_seed_state
+# frob:tests tests/unit/test_ops_dbstate.py::test_dbstate_reports_connect_migration_and_seed_state
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 def delete_user(database_url: str, username: str) -> Result[bool, OpsError]:
     """Delete one account by username (its sessions cascade); Ok(False) if absent."""

@@ -1,0 +1,12 @@
+kind = "create"
+title = "V-model design: requirements and invariants INV-001..INV-007 tied to tests"
+type = "docs"
+category = "todo"
+priority = "medium"
+points = 3
+scope = ["design/vmodel.grmb", "docs/design/vmodel.md"]
+acceptance = ["given design/vmodel.grmb, when grimble check runs, then the model parses and every flow is bound"]
+body = "Shipped on the polish branch; ticket filed after the fact so its changelog fragment names a ledger ticket."
+at = "2026-11-29T21:20:40Z"
+actor = "lognd"
+rev = 1

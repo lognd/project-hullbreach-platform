@@ -5,6 +5,7 @@ This is the "did I build?" smoke test -- it must pass on a fresh `uv sync`.
 
 import ast
 import importlib
+import logging
 import subprocess
 import sys
 from pathlib import Path
@@ -14,6 +15,7 @@ from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from fastapi.testclient import TestClient
+from sqlalchemy import URL
 from sqlalchemy.pool import StaticPool
 
 from hullbreach_server.db import Base
@@ -24,7 +26,9 @@ _SRC_ROOT = Path(__file__).parent.parent.parent / "src" / "hullbreach_server"
 
 def test_package_imports():
     """The top-level package must be importable with no errors."""
-    importlib.import_module("hullbreach_server")
+    module = importlib.import_module("hullbreach_server")
+
+    assert module.__name__ == "hullbreach_server"
 
 
 def test_py_typed_marker_present():
@@ -74,12 +78,18 @@ def test_openapi_schema_is_served():
     assert "/api/v1/health" in r.json()["paths"]
 
 
-def test_logging_package_wires_end_to_end():
-    """The dictConfig-driven logger initializes and emits without raising."""
+def test_logging_package_wires_end_to_end(caplog):
+    """The dictConfig-driven logger initializes and emits a record."""
     # frob:tests src/hullbreach_server/logging/logger.py::get_logger kind="integration"
     from hullbreach_server.logging import get_logger
 
-    get_logger(__name__).info("smoke test")
+    log = get_logger(__name__)
+    # at_level pins the level so an earlier alembic fileConfig cannot mask the emit.
+    with caplog.at_level(logging.INFO, logger=__name__):
+        log.info("smoke test")
+
+    assert log.name == __name__
+    assert any(r.getMessage() == "smoke test" for r in caplog.records)
 
 
 def test_no_syntax_errors_in_src():
@@ -101,7 +111,7 @@ def test_db_upgrade_head_matches_declarative_metadata(tmp_path):
     declarative models exactly (compare_metadata reports no diffs)."""
     db_path = tmp_path / "upgrade_check.db"
     engine = create_db_engine(
-        f"sqlite:///{db_path}",
+        URL.create("sqlite", database=str(db_path)).render_as_string(),
         poolclass=StaticPool,
         connect_args={"check_same_thread": False},
     )

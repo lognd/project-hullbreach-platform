@@ -1,0 +1,93 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-29T21:33:37Z"
+digest = "effa3da5382847a91b0b4772aacea9feab84f559a25146ae1046000e2818d85d"
+exit_code = 0
+head = "b0b19e096e4262e2c8063ed8f8d31d7e955d4fc8"
+inline = '''
+
+ RUN  v4.1.11 <worktree>
+
+ \u{2713} web/tests/unit/DesignComponents.test.tsx (10 tests) 187ms
+stdout | web/tests/unit/Designs.test.tsx > Designs list > shows an empty state with a call to action
+[designs] loaded 0 designs
+
+stdout | web/tests/unit/Designs.test.tsx > Designs list > lists cards and deletes only after confirming
+[designs] loaded 1 designs
+
+stdout | web/tests/unit/Designs.test.tsx > Designs list > lists cards and deletes only after confirming
+[designs] deleted d1
+
+stdout | web/tests/unit/Designs.test.tsx > Design editor > loads the starter, then POSTs a named design
+[designs] created design d1
+
+stdout | web/tests/unit/Designs.test.tsx > Design editor > opens a saved design read-only and PUTs after Edit
+[designs] opened design d1 (2 blocks)
+
+stdout | web/tests/unit/Designs.test.tsx > Design editor > opens a saved design read-only and PUTs after Edit
+[designs] updated design d1
+
+ \u{2713} web/tests/unit/Designs.test.tsx (9 tests) 545ms
+
+ Test Files  2 passed (2)
+      Tests  19 passed (19)
+   Start at  16:33:41
+   Duration  13.82s (transform 1.24s, setup 2.44s, import 3.84s, tests 731ms, environment 17.17s)
+
+JSON report written to /tmp/frob-vitest-908799-0.json
+stderr | web/tests/unit/Designs.test.tsx > Designs list > shows a retryable error when the list fails
+[designs] list failed ApiError: Boom
+    at errorFromResponse (<worktree>/web/src/api/auth.ts:151:10)
+    at requestJson (<worktree>/web/src/api/auth.ts:211:11) {
+  status: 500,
+  detail: 'Boom',
+  field: undefined,
+  fieldErrors: undefined
+}
+
+stderr | web/tests/unit/Designs.test.tsx > Design editor > shows the server's message when a save is refused
+[designs] save failed ApiError: Design limit reached (50).
+    at errorFromResponse (<worktree>/web/src/api/auth.ts:151:10)
+    at requestJson (<worktree>/web/src/api/auth.ts:211:11)
+    at onSave (<worktree>/web/src/pages/DesignEditor.tsx:203:29) {
+  status: 409,
+  detail: 'Design limit reached (50).',
+  field: undefined,
+  fieldErrors: undefined
+}
+
+stderr | web/tests/unit/Designs.test.tsx > Design editor > places and erases blocks from the keyboard
+Warning: An update to ShipGrid inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ShipGrid (<worktree>/web/src/components/ship/ShipGrid.tsx:118:21)
+    at div
+    at div
+    at div
+    at main
+    at Page (<worktree>/web/src/components/Page.tsx:80:17)
+    at EditorBody (<worktree>/web/src/pages/DesignEditor.tsx:68:23)
+    at DesignEditor (<worktree>/web/src/pages/DesignEditor.tsx:60:52)
+    at RenderedRoute (file://<worktree>/node_modules/react-router/dist/development/chunk-OB3PAWPO.mjs:6309:26)
+    at Routes (file://<worktree>/node_modules/react-router/dist/development/chunk-OB3PAWPO.mjs:7195:3)
+    at Router (file://<worktree>/node_modules/react-router/dist/development/chunk-OB3PAWPO.mjs:7134:13)
+    at MemoryRouter (file://<worktree>/node_modules/react-router/dist/development/chunk-OB3PAWPO.mjs:7044:3)
+
+'''
+passed = true
+provider = "vitest"
+ref = "web/tests/unit/Designs.test.tsx web/tests/unit/DesignComponents.test.tsx"
+size = 3226
+status = "measured"
+test_count = 19
+tests_digest = "2b8fd62f2108fd08bc75b1c798f8875b0744cb50ae2b5e75c2aa9d4ef9669d1f"
+at = "2026-11-29T21:33:37Z"
+actor = "lognd"
+rev = 1

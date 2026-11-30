@@ -1161,6 +1161,11 @@ Python sits at the repo root and the web app under `web/` because frob
 treats one git root as one project. Do not add a second `pyproject.toml`
 or `package.json`; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
+The documentation map: [docs/index.md](docs/index.md) describes the public
+API, [docs/design/sprint-1.md](docs/design/sprint-1.md) is the sprint 1
+system design, and [docs/design/vmodel.md](docs/design/vmodel.md) explains
+the V-model that ties requirements to tests.
+
 ## Developer setup (once)
 
 On top of the tools from [Step 2](#step-2-install-the-tools-one-time):

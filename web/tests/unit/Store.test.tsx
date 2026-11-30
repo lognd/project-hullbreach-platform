@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearSession, saveSession } from "@/auth/session";
@@ -43,6 +43,7 @@ function balanceText(): string | null {
 }
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/");
   clearSession();
 });
 
@@ -61,12 +62,14 @@ describe("Store page: browsing", () => {
 
     expect(await screen.findByText("Skin 0")).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(6);
-    expect(screen.getByAltText("Preview of Skin 0")).toHaveAttribute(
-      "src",
-      "/previews/item-0.png",
-    );
-    expect(screen.queryByAltText("Preview of Skin 1")).not.toBeInTheDocument();
-    expect(screen.getByText("105")).toBeInTheDocument();
+    const preview = screen.getByAltText("Skin 0");
+    expect(preview).toHaveAttribute("src", "/previews/item-0.png");
+    expect(preview).toHaveAttribute("width", "64");
+    expect(preview).toHaveAttribute("loading", "lazy");
+    expect(preview).toHaveStyle({ imageRendering: "pixelated" });
+    // Without a server preview_url the card falls back to /items/<slug>.png.
+    expect(screen.getByAltText("Skin 1")).toHaveAttribute("src", "/items/item-1.png");
+    expect(screen.getByText("105 credits")).toBeInTheDocument();
     const owned = screen.getByText("Skin 1").closest("li");
     expect(within(owned as HTMLElement).getByText("Owned")).toBeInTheDocument();
     expect(screen.getAllByText("Owned")).toHaveLength(1);
@@ -84,16 +87,16 @@ describe("Store page: browsing", () => {
     render(<Store />);
     await screen.findByText("Skin 0");
 
-    await user.click(screen.getByRole("button", { name: "hulls" }));
+    await user.click(screen.getByRole("button", { name: "Hulls" }));
 
-    expect(await screen.findByRole("button", { name: "hulls", pressed: true })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Hulls", pressed: true })).toBeInTheDocument();
     await vi.waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(2));
     expect(screen.getByText("Skin 1")).toBeInTheDocument();
     expect(screen.getByText("Skin 4")).toBeInTheDocument();
     expect(screen.queryByText("Skin 0")).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(2);
     // Every category stays available after filtering.
-    expect(screen.getByRole("button", { name: "trails" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Trails" })).toBeInTheDocument();
   });
 
   // frob:ticket 01M2H5T1242JFMB5A03JSDP5KP
@@ -155,7 +158,7 @@ describe("Store page: browsing", () => {
     expect((catalogCall?.[1]?.headers as Record<string, string>).Authorization).toBe(
       "Bearer tok-1",
     );
-    await vi.waitFor(() => expect(balanceText()).toBe("450"));
+    await vi.waitFor(() => expect(balanceText()).toBe("450 credits"));
   });
 
   // frob:ticket 01M2H5T1242JFMB5A03JSDP5KP
@@ -172,6 +175,62 @@ describe("Store page: browsing", () => {
   });
 });
 
+describe("Store page: affordability, search and previews", () => {
+  // frob:ticket 01M2H5T1242JFMB5A03JSDP5KP
+  // frob:tests web/src/pages/Store.tsx::Store kind="unit"
+  it("disables Buy with a Need N more line when the balance is short, and explains earning", async () => {
+    signIn();
+    stubApi({
+      "GET /api/v1/catalog": () => jsonResponse(catalog),
+      "GET /api/v1/me": () => jsonResponse({ ...meFixture, currency: 102 }),
+    });
+    render(<Store />);
+    await screen.findByText("Skin 0");
+    await vi.waitFor(() => expect(balanceText()).toBe("102 credits"));
+
+    expect(screen.getByRole("button", { name: "Buy Skin 0" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Buy Skin 3" })).toBeDisabled();
+    expect(screen.getByText("Need 1 credits more")).toBeInTheDocument();
+    expect(screen.getByText(/Credits are earned by playing matches/)).toBeInTheDocument();
+  });
+
+  // frob:ticket 01M2H5T1242JFMB5A03JSDP5KP
+  // frob:tests web/src/pages/Store.tsx::Store kind="unit"
+  it("humanizes category labels and filters by the search box", async () => {
+    const user = userEvent.setup();
+    const items = makeCatalog(3).items.map((item, index) => ({
+      ...item,
+      category: index === 0 ? "cockpit-decal" : item.category,
+    }));
+    stubApi({
+      "GET /api/v1/catalog": () => jsonResponse({ items, categories: ["cockpit-decal", "hulls"] }),
+    });
+    render(<Store />);
+    await screen.findByText("Skin 0");
+
+    expect(screen.getByRole("button", { name: "Cockpit decal" })).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Search items"), "skin 2");
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByText("Skin 2")).toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText("Search items"));
+    await user.type(screen.getByLabelText("Search items"), "zzz");
+    expect(screen.getByText("No items match your search.")).toBeInTheDocument();
+  });
+
+  // frob:ticket 01M2H5T1242JFMB5A03JSDP5KP
+  // frob:tests web/src/components/ItemCard.tsx::ItemCard kind="unit"
+  it("falls back to a category initial when the preview image fails to load", async () => {
+    stubApi({ "GET /api/v1/catalog": () => jsonResponse(catalog) });
+    render(<Store />);
+    const img = await screen.findByAltText("Skin 0");
+    fireEvent.error(img);
+    expect(screen.queryByAltText("Skin 0")).not.toBeInTheDocument();
+    const card = screen.getByText("Skin 0").closest("li") as HTMLElement;
+    expect(within(card).getByText("d")).toBeInTheDocument();
+  });
+});
+
 describe("Store page: buying", () => {
   /** Signs in and renders the store with GET /me at balance 450 plus the extra routes. */
   async function renderSignedIn(extra: Record<string, () => Response>) {
@@ -183,7 +242,7 @@ describe("Store page: buying", () => {
     });
     render(<Store />);
     await screen.findByText("Skin 0");
-    await vi.waitFor(() => expect(balanceText()).toBe("450"));
+    await vi.waitFor(() => expect(balanceText()).toBe("450 credits"));
     return fetchMock;
   }
 
@@ -195,10 +254,10 @@ describe("Store page: buying", () => {
     const calls = fetchMock.mock.calls.length;
 
     await user.click(screen.getByRole("button", { name: "Buy Skin 0" }));
-    expect(screen.getByText("Spend 100 to buy Skin 0?")).toBeInTheDocument();
+    expect(screen.getByText("Spend 100 credits to buy Skin 0?")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
-    expect(screen.queryByText("Spend 100 to buy Skin 0?")).not.toBeInTheDocument();
+    expect(screen.queryByText("Spend 100 credits to buy Skin 0?")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Buy Skin 0" })).toBeInTheDocument();
     expect(fetchMock.mock.calls.length).toBe(calls);
   });
@@ -220,7 +279,7 @@ describe("Store page: buying", () => {
     await user.click(screen.getByRole("button", { name: "Buy Skin 0" }));
     await user.click(screen.getByRole("button", { name: "Confirm purchase of Skin 0" }));
 
-    await vi.waitFor(() => expect(balanceText()).toBe("350"));
+    await vi.waitFor(() => expect(balanceText()).toBe("350 credits"));
     const card = screen.getByText("Skin 0").closest("li") as HTMLElement;
     expect(within(card).getByText("Owned")).toBeInTheDocument();
     expect(within(card).queryByRole("button")).not.toBeInTheDocument();
@@ -242,9 +301,9 @@ describe("Store page: buying", () => {
     await user.click(screen.getByRole("button", { name: "Confirm purchase of Skin 0" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "insufficient funds: price 100, balance 50",
+      "Insufficient funds: price 100, balance 50",
     );
-    expect(balanceText()).toBe("450");
+    expect(balanceText()).toBe("450 credits");
     expect(screen.getAllByText("Owned")).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Buy Skin 0" })).toBeInTheDocument();
   });
@@ -262,7 +321,7 @@ describe("Store page: buying", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "This item is no longer in the catalog.",
     );
-    expect(balanceText()).toBe("450");
+    expect(balanceText()).toBe("450 credits");
   });
 
   // frob:ticket 01M2H5T129NG0XCDSDSKV6PFT9
@@ -278,29 +337,28 @@ describe("Store page: buying", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("You already own this item.");
     const card = screen.getByText("Skin 0").closest("li") as HTMLElement;
     expect(within(card).getByText("Owned")).toBeInTheDocument();
-    expect(balanceText()).toBe("450");
+    expect(balanceText()).toBe("450 credits");
   });
 
   // frob:ticket 01M2H5T129NG0XCDSDSKV6PFT9
   // frob:tests web/src/pages/Store.tsx::Store kind="unit"
-  it("tells the player to log in again on 401 and on any other failure gives a generic line", async () => {
+  it("sends the player to log in on 401 and on any other failure gives a generic line", async () => {
     const user = userEvent.setup();
-    let status = 401;
+    let status = 500;
     await renderSignedIn({
       "POST /api/v1/store/purchase": () => jsonResponse({ detail: "nope" }, status),
     });
     await user.click(screen.getByRole("button", { name: "Buy Skin 0" }));
     await user.click(screen.getByRole("button", { name: "Confirm purchase of Skin 0" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Your session has expired. Log in again to buy.",
-    );
-
-    status = 500;
-    await user.click(screen.getByRole("button", { name: "Buy Skin 0" }));
-    await user.click(screen.getByRole("button", { name: "Confirm purchase of Skin 0" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(
       "Something went wrong. Please try again.",
     );
-    expect(balanceText()).toBe("450");
+    expect(balanceText()).toBe("450 credits");
+
+    status = 401;
+    await user.click(screen.getByRole("button", { name: "Buy Skin 0" }));
+    await user.click(screen.getByRole("button", { name: "Confirm purchase of Skin 0" }));
+    await waitFor(() => expect(window.location.pathname).toBe("/login"));
+    expect(window.location.search).toContain("expired=1");
   });
 });

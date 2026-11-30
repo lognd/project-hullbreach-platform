@@ -13,6 +13,10 @@ on:
   push:
     branches: ["main"]
 
+# Least privilege: jobs only read the repository; widen per job if one ever needs more.
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -21,6 +25,7 @@ jobs:
   server:
     name: server (python)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # Real PostgreSQL for the concurrent-purchase test (row-lock behaviour).
     services:
       postgres:
@@ -37,6 +42,8 @@ jobs:
       HULLBREACH_TEST_PG_URL: postgresql://postgres:ci-only-password@127.0.0.1:5432/hbtest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a # v4
         with:
@@ -58,8 +65,11 @@ jobs:
   web:
     name: web (typescript)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -96,10 +106,12 @@ jobs:
   frob:
     name: frob check
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0 # frob diffs against main
+          persist-credentials: false
 
       - uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a # v4
         with:
@@ -147,6 +159,16 @@ jobs:
       # only scopes a run to a lease, which CI has none of).
       - name: frob ticket doctor
         run: frob ticket doctor
+
+      # COV004 reads per-language lcov reports under .frob/coverage, which
+      # are git-ignored and so absent from a fresh checkout; write them here.
+      - name: coverage reports for frob
+        run: |
+          mkdir -p .frob/coverage
+          source .venv/bin/activate
+          pytest tests/ -n auto -q --cov=src --cov-report=lcov:.frob/coverage/python.info
+          npm run test:coverage -- --coverage.reporter=lcovonly --coverage.reportsDirectory=.frob/coverage/js-raw
+          mv .frob/coverage/js-raw/lcov.info .frob/coverage/javascript.info
 
       - name: frob check
         run: |

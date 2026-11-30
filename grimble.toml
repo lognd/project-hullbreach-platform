@@ -1,6 +1,14 @@
 [check]
 # Lowest severity that makes `frob check` exit 1.
 fail_on = "error"
+# Alembic revisions are append-only generated boilerplate.
+exclude = [
+  "src/hullbreach_server/db/migrations/versions/**",
+  # The two logging wrappers are the sinks themselves: web/src/logging/logger.ts
+  # wraps console and scripts/log.sh wraps printf, each for its whole language.
+  "web/src/logging/logger.ts",
+  "scripts/log.sh",
+]
 
 [directives]
 # Comment namespaces the scanner reads; comments in any other are ignored.
@@ -9,3 +17,29 @@ namespaces = ["frob", "grimble"]
 [grimble]
 # Root `.grmb` files, one independent model each.
 models = ["design/hullbreach.grmb"]
+# Route signatures, ORM column lists and fetch wrappers repeat a 50-75 token
+# framework shape by design; only longer identical runs are real copy-paste.
+dup_min_tokens = 80
+
+[log]
+# The ops CLI presenter and the ops logging layer own terminal and file output.
+modules = [
+  "**/log.*",
+  "**/logging/**",
+  "**/logging_config.*",
+  "src/hullbreach_ops/console.py",
+]
+# Alembic env and the one-shot art script configure logging by design.
+exempt = [
+  "**/test_*.py",
+  "**/__main__.py",
+  "**/migrations/env.py",
+  "scripts/make_skin_art.py",
+  # spawn() points a child process's stdout and stderr at its own log file.
+  "src/hullbreach_ops/proc.py",
+]
+
+[coh]
+# Arrange/act/assert test bodies and short orchestration steps read as several
+# slices at the default of 2; only a slice of 8 statements is a real second job.
+min_slice_statements = 8

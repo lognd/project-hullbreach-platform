@@ -44,3 +44,12 @@ body {
       border-color 120ms ease-out;
   }
 }
+
+/* Pressed feedback: a control shifts down one pixel while held, so a click
+   reads as physical; skipped for reduced motion like the transitions above. */
+@media (prefers-reduced-motion: no-preference) {
+  a:active,
+  button:active {
+    transform: translateY(1px);
+  }
+}

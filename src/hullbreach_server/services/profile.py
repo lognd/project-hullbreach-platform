@@ -43,8 +43,6 @@ RECENT_MATCH_COUNT = 5
 class OwnedSkin(BaseModel):
     """One cosmetic the player owns, as the profile page lists it."""
 
-    model_config = {}
-
     id: uuid.UUID
     slug: str
     name: str
@@ -71,6 +69,8 @@ def build_me(db: DBSession, user: User) -> MeResponse:
     )
     # frob:ticket 01M2H5T10YFV60H1CQDEEH5164
     owned = list_inventory(db, user.id)
+    if owned.is_err:
+        _log.warning("inventory unavailable for user %s: %s", user.id, owned.danger_err)
     inventory = (
         [OwnedSkin(id=i.id, slug=i.slug, name=i.name) for i in owned.danger_ok]
         if owned.is_ok
@@ -88,12 +88,12 @@ def build_me(db: DBSession, user: User) -> MeResponse:
 
 
 # frob:doc docs/index.md#player-api
-# noqa: E501  # frob:tests tests/unit/test_me_edit.py::test_patch_me_email_with_wrong_current_password_returns_403
+# frob:tests tests/unit/test_me_edit.py::test_patch_me_email_with_wrong_current_password_returns_403
 # frob:tests tests/unit/test_me_edit.py::test_patch_me_duplicate_username_returns_409
 class ProfileUpdateError(BaseModel):
     """Why a profile edit was refused: a bad confirmation or a taken field."""
 
-    kind: Literal["forbidden", "conflict"]
+    kind: Literal["forbidden", "conflict", "invalid"]
     field: str
     detail: str
 
@@ -101,6 +101,15 @@ class ProfileUpdateError(BaseModel):
 def _forbidden(detail: str) -> ProfileUpdateError:
     """A refused edit blamed on the `current_password` confirmation."""
     return ProfileUpdateError(kind="forbidden", field="current_password", detail=detail)
+
+
+def _missing_current_password() -> ProfileUpdateError:
+    """A refused edit because a sensitive change came without `current_password`."""
+    return ProfileUpdateError(
+        kind="invalid",
+        field="current_password",
+        detail="current_password is required to change email or password",
+    )
 
 
 def _taken(field: str) -> ProfileUpdateError:
@@ -125,10 +134,10 @@ def _taken_field(db: DBSession, user: User, changes: dict[str, str]) -> str | No
 
 
 # frob:doc docs/index.md#player-api
-# noqa: E501  # frob:tests tests/unit/test_me_edit.py::test_patch_me_username_changes_without_current_password
-# noqa: E501  # frob:tests tests/unit/test_me_edit.py::test_patch_me_email_with_wrong_current_password_returns_403
+# frob:tests tests/unit/test_me_edit.py::test_patch_me_username_changes_without_current_password
+# frob:tests tests/unit/test_me_edit.py::test_patch_me_email_with_wrong_current_password_returns_403
 # frob:tests tests/unit/test_me_edit.py::test_patch_me_duplicate_username_returns_409
-# noqa: E501  # frob:tests tests/unit/test_me_edit.py::test_password_change_revokes_every_other_session
+# frob:tests tests/unit/test_me_edit.py::test_password_change_revokes_every_other_session
 def update_profile(
     db: DBSession, user: User, session: Session, payload: UpdateMeRequest
 ) -> Result[User, ProfileUpdateError]:
@@ -143,9 +152,21 @@ def update_profile(
         if value is not None and value != getattr(user, field)
     }
     password_changed = payload.password is not None
+    if payload.password is not None:
+        # The schema checks against a username in the same body; the stored
+        # one still applies when the body leaves the username alone.
+        effective_username = changes.get("username", user.username)
+        if payload.password.lower() == effective_username.lower():
+            return Err(
+                ProfileUpdateError(
+                    kind="invalid",
+                    field="password",
+                    detail="password must not match the username",
+                )
+            )
     if "email" in changes or password_changed:
         if payload.current_password is None:
-            return Err(_forbidden("current password required"))
+            return Err(_missing_current_password())
         if not verify_password(payload.current_password, user.password_hash):
             _log.warning("profile edit for user %s: wrong current password", user.id)
             return Err(_forbidden("current password is incorrect"))

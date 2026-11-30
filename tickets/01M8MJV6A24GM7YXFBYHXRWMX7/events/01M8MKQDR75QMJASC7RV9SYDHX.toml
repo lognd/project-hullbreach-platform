@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["given a route change, when the new page renders, then focus moves to its main heading", "given the open mobile menu, when Escape is pressed, then it closes and focus returns to the Menu button"]
+new = ["given a route change, when the new page renders, then focus moves to its main heading"]
+moved = [0, 0]
+at = "2026-11-29T21:35:08Z"
+actor = "lognd"
+rev = 1

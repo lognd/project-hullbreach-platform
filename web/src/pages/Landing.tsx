@@ -1,6 +1,8 @@
+import { useEffect } from "react";
 import { useSession } from "@/auth/session";
 import { ButtonLink } from "@/components/Button";
 import { HullReadout } from "@/components/HullReadout";
+import { SITE_TITLE } from "@/components/Page";
 import { Panel, SectionHeading } from "@/components/Readout";
 
 /** The four beats of a match, numbered down the landing page: what you do, in the order you do it. */
@@ -16,8 +18,16 @@ const LOOP = [
 /** The `/` route: premise, the four-beat match loop, and account and download calls to action; the signed-in view swaps register/login for profile links. */
 export function Landing() {
   const session = useSession();
+  // Home is not a <Page>, so reset the tab title here or it keeps the previous route's.
+  useEffect(() => {
+    document.title = SITE_TITLE;
+  }, []);
   return (
-    <main className="flex w-full flex-1 flex-col bg-paper text-ink">
+    <main
+      id="main"
+      tabIndex={-1}
+      className="flex w-full flex-1 flex-col bg-paper text-ink focus:outline-none"
+    >
       <div className="mx-auto grid w-full max-w-[72rem] items-start gap-space-48 px-space-16 py-space-48 sm:px-space-24 lg:grid-cols-2 lg:py-space-64">
         <div className="flex flex-col gap-space-24">
           <div className="flex flex-col gap-space-12">
@@ -45,7 +55,7 @@ export function Landing() {
                 <ButtonLink href="/me" variant="primary">
                   Profile
                 </ButtonLink>
-                <ButtonLink href="/me/matches">Match history</ButtonLink>
+                <ButtonLink href="/me/matches">Matches</ButtonLink>
               </>
             )}
           </div>

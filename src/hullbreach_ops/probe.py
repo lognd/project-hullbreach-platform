@@ -43,7 +43,7 @@ class HttpResponse(BaseModel):
         return ""
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_probe.py::test_urllib_client_reports_a_refused_connection
+# frob:tests tests/unit/test_ops_probe.py::test_urllib_client_reports_a_refused_connection
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 class HttpError(BaseModel):
     """The request got no HTTP answer at all (refused, timed out, bad URL)."""
@@ -55,7 +55,7 @@ class HttpError(BaseModel):
         return self.message
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_probe.py::test_urllib_client_reports_a_refused_connection
+# frob:tests tests/unit/test_ops_probe.py::test_urllib_client_reports_a_refused_connection
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 class HttpClient(Protocol):
     """Sends one HTTP request; tests swap in a fake."""
@@ -73,7 +73,7 @@ class HttpClient(Protocol):
         ...
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_probe.py::test_urllib_client_reports_a_refused_connection
+# frob:tests tests/unit/test_ops_probe.py::test_urllib_client_reports_a_refused_connection
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 class UrllibClient:
     """The real HttpClient: stdlib urllib with proxies disabled (probes are local)."""

@@ -1,8 +1,8 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from "react";
 import { AppLink } from "@/components/AppLink";
 
-/** Primary is the one action a screen exists for; secondary is everything else. */
-export type ButtonVariant = "primary" | "secondary";
+/** Primary is the one action a screen exists for; secondary is everything else; danger is an outlined destructive action that never competes with primary. */
+export type ButtonVariant = "primary" | "secondary" | "danger";
 
 /** Shared box for both variants: square-cornered, 44px+ touch target, label in the readout face. */
 const BASE =
@@ -12,6 +12,7 @@ const BASE =
 const VARIANT: Record<ButtonVariant, string> = {
   primary: "border-signal bg-signal text-paper hover:bg-ink hover:border-ink",
   secondary: "border-accent bg-transparent text-ink hover:bg-panel hover:border-ink",
+  danger: "border-signal bg-transparent text-signal hover:bg-signal hover:text-paper",
 };
 
 // frob:doc docs/index.md#visual-design-rules

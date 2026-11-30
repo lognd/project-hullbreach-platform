@@ -1,6 +1,8 @@
 # Sprint 1 system design (milestone 0.1.0)
 
-Status: design accepted before implementation. This document is the spec
+Status: current
+
+Design accepted before implementation. This document is the spec
 for T-0006, T-0007, T-0008, T-0010, T-0012, T-0015, T-0016, T-0017, T-0019,
 T-0020, T-0021, T-0023, T-0024, T-0026, T-0028, T-0044. Ticket bodies are
 thin by design; their acceptance criteria are binding, this document is how
@@ -775,3 +777,11 @@ already flagged separately by TICK009 as too broad) is IN_PROGRESS and
 covers every file under `tickets/`, so any new ticket file reads as
 carrying T-0003's unfinished work. Fixing this is narrowing T-0003's
 scope, which belongs to whoever owns T-0003.
+
+**V-model and ownership.** `design/vmodel.grmb` (see `docs/design/vmodel.md`)
+adds a five-level V-model with `runnable` selectors bound to real tests.
+The model also gained nodes for `services/`, `rating/`, `hullbreach_ops`,
+ops scripts, web public assets, CI, docs, invariants, design and project
+config, so every tracked file is owned (SYS001), plus `attr local` flows
+for the import edges between them and `producer`/`consumer` bindings on
+every flow.

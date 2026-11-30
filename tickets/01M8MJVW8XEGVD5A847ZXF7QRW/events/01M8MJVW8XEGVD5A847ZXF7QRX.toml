@@ -1,0 +1,12 @@
+kind = "create"
+title = "Designs page and block-grid ship editor"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+scope = ["web/src/pages/Designs.tsx", "web/src/pages/DesignEditor.tsx", "web/src/components/ship/**"]
+acceptance = ["given a signed-in player, when they open /designs, then they can create, edit, save and delete ship designs with live point and block budgets"]
+body = "Shipped in the demo build; filed after the fact so its changelog fragment names a ledger ticket."
+at = "2026-11-29T21:20:06Z"
+actor = "lognd"
+rev = 1

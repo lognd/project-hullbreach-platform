@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError } from "@/api/auth";
+import { ApiError, errorMessage, GENERIC_ERROR } from "@/api/auth";
 import { fetchMe } from "@/api/me";
 import { fetchCatalog, purchaseItem, type Catalog, type CatalogItem } from "@/api/store";
+import { sentence } from "@/auth/rules";
 import { useSession } from "@/auth/session";
 import { Button, ButtonLink } from "@/components/Button";
 import { ItemCard, type BuyPhase } from "@/components/ItemCard";
 import { Loading, Notice } from "@/components/Notice";
 import { Page } from "@/components/Page";
 import { EmptyState, SkeletonRows, StatTile } from "@/components/Readout";
+import { categoryLabel, formatCredits } from "@/components/storeFormat";
 
-/** Shown for any failure the server did not explain. */
-const GENERIC_ERROR = "Something went wrong. Please try again.";
+/** Credits a win pays out per match (docs/index.md "Currency"). */
+const WIN_PAYOUT = 50;
+/** Credits a loss pays out per match. */
+const LOSS_PAYOUT = 10;
 
 /** The one purchase in progress: which item and whether it awaits confirmation or is in flight. */
 type Pending = { itemId: string; phase: Exclude<BuyPhase, "idle"> };
@@ -33,7 +37,7 @@ export function purchaseErrorMessage(error: unknown): string {
   }
   switch (error.status) {
     case 402:
-      return error.detail;
+      return sentence(error.detail);
     case 404:
       return "This item is no longer in the catalog.";
     case 409:
@@ -53,6 +57,7 @@ export function Store() {
   const token = session?.token ?? null;
   const [category, setCategory] = useState<string | null>(null);
   const [state, setState] = useState<CatalogState>(INITIAL);
+  const [query, setQuery] = useState("");
   const [balance, setBalance] = useState<number | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -75,7 +80,7 @@ export function Store() {
       setState((previous) => ({
         ...previous,
         loading: false,
-        error: error instanceof ApiError ? error.detail : GENERIC_ERROR,
+        error: errorMessage(error),
       }));
     }
   }, [token, category]);
@@ -90,6 +95,9 @@ export function Store() {
     };
   }, [load]);
 
+  // Which owned skin is equipped, so its card can say so.
+  const [equippedId, setEquippedId] = useState<string | null>(null);
+
   // Balance follows the session; a failed read leaves it unknown ("--") rather than blocking the store.
   useEffect(() => {
     if (token === null) {
@@ -101,6 +109,7 @@ export function Store() {
       .then((me) => {
         if (live) {
           setBalance(me.currency);
+          setEquippedId(me.equipped_skin?.id ?? null);
         }
       })
       .catch(() => {
@@ -159,17 +168,22 @@ export function Store() {
 
   const { catalog, loading, error } = state;
   const signedIn = session !== null;
+  const needle = query.trim().toLowerCase();
+  const shown =
+    catalog === null
+      ? []
+      : catalog.items.filter((item) => item.name.toLowerCase().includes(needle));
 
   return (
     <Page
       crumbs={[{ label: "Store" }]}
       title="Store"
-      purpose="Spend your currency on cosmetic skins. Every item is cosmetic only."
+      purpose="Spend your credits on cosmetic skins. Every item is cosmetic only."
       width="wide"
     >
       {signedIn ? (
         <dl className="max-w-xs">
-          <StatTile label="Balance" value={balance === null ? "--" : String(balance)} />
+          <StatTile label="Balance" value={balance === null ? "--" : formatCredits(balance)} />
         </dl>
       ) : (
         <Notice tone="info">
@@ -179,6 +193,37 @@ export function Store() {
           </ButtonLink>
         </Notice>
       )}
+      {signedIn && balance === 0 ? (
+        <Notice tone="info" role="status">
+          <span>
+            You have no credits yet. Win matches to earn {WIN_PAYOUT} each (a loss pays{" "}
+            {LOSS_PAYOUT}), then come back to spend them. You can browse everything meanwhile.
+          </span>
+        </Notice>
+      ) : null}
+      <p className="m-space-0 text-font-size-14 text-muted">
+        Credits are earned by playing matches: {WIN_PAYOUT} for a win and {LOSS_PAYOUT} for a
+        loss. The game is not released yet, so new accounts start with none.
+      </p>
+      {catalog !== null ? (
+        <div className="flex max-w-sm flex-col gap-space-4">
+          <label
+            htmlFor="store-search"
+            className="font-mono text-font-size-12 uppercase tracking-wider text-muted"
+          >
+            Search items
+          </label>
+          <input
+            id="store-search"
+            type="search"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+            }}
+            className="w-full rounded-radius-0 border border-muted bg-paper px-space-12 py-space-12 text-font-size-16 text-ink hover:border-ink"
+          />
+        </div>
+      ) : null}
       {catalog !== null ? (
         <div role="group" aria-label="Categories" className="flex flex-wrap gap-space-8">
           {[null, ...catalog.categories].map((name) => (
@@ -189,7 +234,7 @@ export function Store() {
               className={category === name ? "border-ink bg-panel" : ""}
               onClick={() => setCategory(name)}
             >
-              {name ?? "All"}
+              {name === null ? "All" : categoryLabel(name)}
             </Button>
           ))}
         </div>
@@ -200,18 +245,23 @@ export function Store() {
           hint="Pick another category to keep browsing."
         />
       ) : null}
-      {catalog !== null && catalog.items.length > 0 ? (
+      {catalog !== null && catalog.items.length > 0 && shown.length === 0 ? (
+        <EmptyState title="No items match your search." hint="Try a shorter name." />
+      ) : null}
+      {shown.length > 0 ? (
         <ul className="grid grid-cols-1 gap-space-16 sm:grid-cols-2 lg:grid-cols-3">
-          {catalog.items.map((item) => {
+          {shown.map((item) => {
             const mine = pending?.itemId === item.id;
             return (
               <ItemCard
                 key={item.id}
                 item={item}
+                equipped={item.id === equippedId}
                 buy={
                   signedIn
                     ? {
                         phase: mine ? pending.phase : "idle",
+                        balance,
                         error: errors[item.id] || null,
                         onBuy: () => {
                           setErrors((previous) => ({ ...previous, [item.id]: "" }));

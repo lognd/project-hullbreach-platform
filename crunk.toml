@@ -29,6 +29,9 @@ muted = "#7F96A6"
 line = "#224858"
 accent = "#5CC8E8"
 signal = "#FF6A1F"
+# Status colors for the success and warning roles; measured against paper by CONTRAST001.
+success = "#6FD08C"
+warning = "#F2C14E"
 
 [palette.roles]
 body = ["ink", "paper"]
@@ -36,6 +39,8 @@ panel = ["ink", "panel"]
 muted = ["muted", "paper"]
 accent = ["accent", "paper"]
 danger = ["signal", "paper"]
+success = ["success", "paper"]
+warning = ["warning", "paper"]
 # Every pair the pages actually draw, so CONTRAST001 guards all of them:
 # readouts on panels, win/loss/alert text, and the primary button (paper
 # text on a signal fill, flipping to a paper-on-ink hover).

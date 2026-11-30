@@ -30,7 +30,7 @@ function rememberDismissal(): void {
 // frob:ticket 01M2H5T11GEGRR23QSDXER9PXR
 // frob:ticket 01M5VSBWBK5KZ4H6913F333GGC
 // frob:doc docs/index.md#landing-and-policy-pages
-/** A dismissible strip naming the one session cookie and the one localStorage flag; hidden for good once dismissed. */
+/** A dismissible strip naming the one session cookie and the dismissal flag; hidden for good once dismissed. */
 export function CookieNotice() {
   const [hidden, setHidden] = useState(wasDismissed);
   if (hidden) {
@@ -39,7 +39,8 @@ export function CookieNotice() {
   return (
     <section
       aria-label="Cookie notice"
-      className="px-space-16 pt-space-16 sm:px-space-24"
+      style={{ maxHeight: "40vh" }}
+      className="sticky bottom-space-0 z-overlay overflow-y-auto border-t border-line bg-paper px-space-16 py-space-8 sm:px-space-24"
     >
       <Notice tone="info">
         <p className="m-space-0 max-w-[40rem]">

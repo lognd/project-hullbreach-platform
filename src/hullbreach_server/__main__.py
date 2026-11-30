@@ -24,7 +24,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def _load_config(args: argparse.Namespace) -> AppConfig:
-    """Resolve the AppConfig, or log the problem and exit non-zero."""
+    """Resolve the AppConfig, or print the problem to stderr and exit non-zero."""
     result = AppConfig.from_external(args)
     if result.is_err:
         print(f"configuration error: {result.danger_err}", file=sys.stderr)
@@ -67,6 +67,7 @@ def _db_seed(args: argparse.Namespace) -> None:
 # frob:tests tests/unit/test_main.py::test_main_runs_operator_commands
 # frob:doc docs/index.md#public-api
 def main() -> None:
+    """Console entry point: run an operator or db command, else the server."""
     load_dotenv()
     args = _build_parser().parse_args()
     if args.command in OPS_COMMANDS:

@@ -88,8 +88,10 @@ describe("Login page", () => {
       await user.type(screen.getByLabelText(/password/i), "correcthorse");
       await user.click(screen.getByRole("button", { name: /log ?in/i }));
       await waitFor(() => expect(loadSession()?.token).toBe("tok-1"));
+      expect(window.sessionStorage.length).toBe(0);
+      // Only the non-secret session hint may be stored.
+      expect(Object.keys(window.localStorage)).toEqual(["hullbreach.session-hint"]);
       for (const store of [window.localStorage, window.sessionStorage]) {
-        expect(store.length).toBe(0);
         expect(JSON.stringify({ ...store })).not.toContain("tok-1");
       }
     },

@@ -23,7 +23,7 @@ depends_on: str | Sequence[str] | None = None
 
 
 # frob:ticket 01M2H5T126K37TGJQ32PYKEHW6
-# noqa: E501  # frob:tests tests/system/test_build.py::test_db_upgrade_head_matches_declarative_metadata
+# frob:tests tests/system/test_build.py::test_db_upgrade_head_matches_declarative_metadata
 # frob:doc docs/index.md#database-migrations
 def upgrade() -> None:
     """Upgrade schema: create `currency_ledger`."""
@@ -62,7 +62,7 @@ def upgrade() -> None:
 
 # frob:ticket 01M2H5T126K37TGJQ32PYKEHW6
 # frob:doc docs/index.md#database-migrations
-# noqa: E501  # frob:accept TEST001 because="a straightforward revert of upgrade() with nothing to assert beyond 'does not raise'"
+# frob:accept TEST001 because="a straightforward revert of upgrade() with nothing to assert beyond 'does not raise'"
 def downgrade() -> None:
     """Downgrade schema: drop `currency_ledger`."""
     op.drop_index(op.f("ix_currency_ledger_user_id"), table_name="currency_ledger")

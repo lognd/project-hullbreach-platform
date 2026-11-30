@@ -1,0 +1,6 @@
+kind = "criterion"
+op = "add"
+text = "given the game client, when it signs in with a bearer token and joins the matchmaking queue, then it is paired by rating window and assigned a server"
+at = "2026-11-29T21:18:36Z"
+actor = "lognd"
+rev = 1

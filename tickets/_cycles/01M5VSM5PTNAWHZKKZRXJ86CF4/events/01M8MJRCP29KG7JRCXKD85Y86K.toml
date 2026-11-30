@@ -1,0 +1,6 @@
+kind = "cycle"
+op = "retro"
+text = "Sprint 3 shipped accounts, profile, store catalog and purchase, currency earning, matchmaking queue and design storage; all 16 committed tickets finished and demo releases 0.1.0 to 0.2.0 were cut. What went well: vertical slices per story and the V-model design docs kept requirements traceable to tests. What did not: the cycle was left active 28 days past its end because no one ran the close, and several story/task tickets were closed without points so velocity history is thin. Actions: close each cycle on its end date, point every ticket before it enters ready, and file follow-up tickets for gate findings instead of leaving them as ambient errors."
+at = "2026-11-29T21:18:09Z"
+actor = "lognd"
+rev = 1

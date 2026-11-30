@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import datetime, timezone
 
 import pytest
 
@@ -14,6 +13,7 @@ from hullbreach_server.db.models.ledger import CurrencyLedger
 from hullbreach_server.db.models.session import Session  # noqa: F401
 from hullbreach_server.logging import events
 from hullbreach_server.logging.events import EventEntry
+from tests.unit.clock import FIXED_NOW
 
 _PASSWORD = "correct horse battery staple"
 
@@ -128,7 +128,7 @@ def _stocked_item(db_session, user, price: int) -> Item:
             user_id=user.id,
             delta=price,
             reason="demo_grant",
-            created_at=datetime.now(timezone.utc),
+            created_at=FIXED_NOW,
         )
     )
     db_session.commit()
@@ -163,9 +163,7 @@ def test_equip_is_narrated_with_the_skin_name(
     headers, me, _rival = pilots
     item = _stocked_item(db_session, me, 10)
     db_session.add(
-        InventoryEntry(
-            user_id=me.id, item_id=item.id, acquired_at=datetime.now(timezone.utc)
-        )
+        InventoryEntry(user_id=me.id, item_id=item.id, acquired_at=FIXED_NOW)
     )
     db_session.commit()
     caplog.clear()

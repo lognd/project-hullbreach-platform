@@ -1,0 +1,15 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-29T21:20:41Z"
+digest = "59783e8cf7ac397ab357f30fd1c80c5a4a8c16a00c51ccb41f26b3be20cce6c7"
+exit_code = 1
+head = "63543dbeb18a96c2fd75fe5d28987f2749d82e89"
+passed = false
+provider = "command"
+ref = "grimble check --text"
+size = 323532
+status = "measured"
+uri = "dir:.git/frob/artifacts/59783e8cf7ac397ab357f30fd1c80c5a4a8c16a00c51ccb41f26b3be20cce6c7"
+at = "2026-11-29T21:20:41Z"
+actor = "lognd"
+rev = 1

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ApiError } from "@/api/auth";
+import { errorMessage } from "@/api/auth";
 import { equipSkin, unequipSkin, type OwnedSkin } from "@/api/me";
 import { Notice } from "@/components/Notice";
 
@@ -12,7 +12,7 @@ type SkinPickerProps = {
 // frob:ticket 01M2H5T117A35Q8AA9THRZTTYB
 // frob:ticket 01M5XYWVF56BWJXQ43EBP9FP8F
 // frob:doc docs/index.md#equipped-skin
-/** Lists the owned skins as toggle buttons; pressing one equips it (PUT /api/v1/me/equipped), pressing the equipped one again unequips it (DELETE), and a refusal shows as an alert. */
+/** Lists the owned skins as toggle buttons that say what pressing does (equip or unequip); pressing one equips it (PUT /api/v1/me/equipped), pressing the equipped one again unequips it (DELETE), and a refusal shows as an alert. */
 export function SkinPicker({ token, skins, initial }: SkinPickerProps) {
   const [equippedId, setEquippedId] = useState<string | null>(initial?.id ?? null);
   const [pending, setPending] = useState(false);
@@ -31,7 +31,7 @@ export function SkinPicker({ token, skins, initial }: SkinPickerProps) {
       }
     } catch (caught: unknown) {
       setError(
-        caught instanceof ApiError ? caught.detail : "Something went wrong. Please try again.",
+        errorMessage(caught),
       );
     } finally {
       setPending(false);
@@ -59,8 +59,13 @@ export function SkinPicker({ token, skins, initial }: SkinPickerProps) {
                   active ? "border-signal bg-panel" : "border-line bg-panel hover:border-ink"
                 }`}
               >
-                {skin.name}
-                {active ? " (equipped)" : ""}
+                <span className="block wrap-anywhere">
+                  {skin.name}
+                  {active ? " (equipped)" : ""}
+                </span>
+                <span aria-hidden="true" className="block font-mono text-font-size-12 uppercase tracking-widest text-muted">
+                  {active ? "Press to unequip" : "Press to equip"}
+                </span>
               </button>
             </li>
           );

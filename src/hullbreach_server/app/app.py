@@ -3,19 +3,23 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 
 from hullbreach_server import __version__
 from hullbreach_server.api import api_router
 from hullbreach_server.app.access_log import AccessLogMiddleware
 from hullbreach_server.app.config import AppConfig
+from hullbreach_server.app.hardening import (
+    BodySizeLimitMiddleware,
+    SecurityHeadersMiddleware,
+)
+from hullbreach_server.app.openapi import install_openapi
 from hullbreach_server.auth import validate_auth_env
 from hullbreach_server.auth.register_errors import (
-    REGISTER_PATH,
     field_errors,
+    is_path_only,
     log_failures,
 )
 from hullbreach_server.db import dispose_engine, init_engine
@@ -30,7 +34,31 @@ _CORS_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
 _CORS_HEADERS = ["Authorization", "Content-Type", "X-Hullbreach-Web"]
 
 
-# noqa: E501  # frob:tests tests/unit/test_app.py::test_create_app_returns_fastapi_with_config_attached
+def docs_alias(request: Request) -> RedirectResponse:
+    """Send the conventional docs paths to where this API serves them."""
+    target = "/api/docs" if request.url.path == "/docs" else "/api/openapi.json"
+    return RedirectResponse(target)
+
+
+# frob:ticket 01M5XX28K491XN5RNGABW0Q5RP
+async def validation_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Uniform per-field 422 (404 for a bad URL id); never echoes input."""
+    assert isinstance(exc, RequestValidationError)
+    items = field_errors(exc.errors())
+    log_failures(items)
+    # A malformed id in the URL names nothing that exists: 404, not 422.
+    status = 404 if is_path_only(exc.errors()) else 422
+    return JSONResponse(
+        status_code=status,
+        content={
+            "detail": items[0].detail,
+            "field": items[0].field,
+            "errors": [item.model_dump() for item in items],
+        },
+    )
+
+
+# frob:tests tests/unit/test_app.py::test_create_app_returns_fastapi_with_config_attached
 # frob:doc docs/index.md#public-api
 def create_app(cfg: AppConfig) -> FastAPI:
     """Build the ASGI application. Pure: no sockets, no database connection.
@@ -55,10 +83,13 @@ def create_app(cfg: AppConfig) -> FastAPI:
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
     )
+    # Innermost, so the access log still records its 413s.
+    app.add_middleware(BodySizeLimitMiddleware, max_bytes=cfg.max_body_bytes)
     # Inside CORS, which must be added last: CORS answers preflights, unlogged.
     app.add_middleware(
         AccessLogMiddleware, log_payloads=cfg.log_payloads
     )  # frob:ticket 01M5XX20F95MPV6YY454BQSNSF
+    app.add_middleware(SecurityHeadersMiddleware)
     # Added last so it is outermost and decorates every response.
     # frob:invariant INV-004
     app.add_middleware(
@@ -70,32 +101,20 @@ def create_app(cfg: AppConfig) -> FastAPI:
         allow_headers=_CORS_HEADERS,
     )
     app.state.cfg = cfg
+    install_openapi(app)
 
-    # frob:ticket 01M5XX28K491XN5RNGABW0Q5RP
-    @app.exception_handler(RequestValidationError)
-    async def _validation_handler(
-        request: Request, exc: RequestValidationError
-    ) -> JSONResponse:
-        """Per-field 422 for register; every other route keeps FastAPI's default."""
-        if request.url.path != REGISTER_PATH:
-            return await request_validation_exception_handler(request, exc)
-        items = field_errors(exc.errors())
-        log_failures(items)
-        return JSONResponse(
-            status_code=422,
-            content={
-                "detail": items[0].detail,
-                "field": items[0].field,
-                "errors": [item.model_dump() for item in items],
-            },
-        )
+    app.add_api_route("/docs", docs_alias, methods=["GET"], include_in_schema=False)
+    app.add_api_route(
+        "/openapi.json", docs_alias, methods=["GET"], include_in_schema=False
+    )
+    app.add_exception_handler(RequestValidationError, validation_handler)
 
     app.include_router(api_router, prefix="/api/v1")
     return app
 
 
 # frob:tests tests/unit/test_app.py::test_app_is_constructible_without_binding_a_socket
-# noqa: E501  # frob:tests tests/unit/test_app.py::test_app_call_exits_nonzero_naming_host_when_database_unreachable
+# frob:tests tests/unit/test_app.py::test_app_call_exits_nonzero_naming_host_when_database_unreachable
 # frob:doc docs/index.md#public-api
 class App:
     """Runs the ASGI app under uvicorn. `create_app` is the testable core."""

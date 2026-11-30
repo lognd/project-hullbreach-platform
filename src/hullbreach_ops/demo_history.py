@@ -102,7 +102,7 @@ def _player(user_id: uuid.UUID, damage: int, alive: int) -> PlayerReport:
 
 
 # frob:ticket 01M5XX2BAE2XG6RGMKF1DZ28QJ
-# noqa: E501  # frob:tests tests/unit/test_ops_demo.py::test_demo_history_is_chronological_with_unique_ids
+# frob:tests tests/unit/test_ops_demo.py::test_demo_history_is_chronological_with_unique_ids
 def build_reports(users: dict[str, User]) -> list[tuple[MatchReport, int]]:
     """The demo history as (report, minutes ago) pairs with fixed match ids."""
     reports: list[tuple[MatchReport, int]] = []

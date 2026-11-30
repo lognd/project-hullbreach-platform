@@ -69,6 +69,9 @@ class _Clock:
 
 # frob:ticket 01M2H5T12QQ1GTD3DJW1KEGC1Y
 # frob:tests tests/unit/test_matchmaking.py::test_two_players_within_100_get_same_match
+# frob:tests src/hullbreach_server/api/matchmaking.py::get_queue kind="unit"
+# frob:tests src/hullbreach_server/api/matchmaking.py::join_queue kind="unit"
+# frob:tests src/hullbreach_server/api/matchmaking.py::queue_status kind="unit"
 def test_two_players_within_100_get_same_match(client, db_session) -> None:
     """Given two players within 100 rating, both queued, status gives both one match id and server."""
     alice = _player(client, db_session, "alice", 1200)
@@ -114,6 +117,7 @@ def test_idle_when_not_queued(client, db_session) -> None:
 
 
 # frob:ticket 01M2H5T12QQ1GTD3DJW1KEGC1Y
+# frob:tests src/hullbreach_server/api/matchmaking.py::leave_queue kind="unit"
 def test_leave_removes_player_from_pairing(client, db_session) -> None:
     """A player who left is idle and cannot be paired."""
     alice = _player(client, db_session, "alice", 1200)

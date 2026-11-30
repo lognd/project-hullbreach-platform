@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from hullbreach_server.api.errors import error_content
 from hullbreach_server.auth import (
     AuthContext,
     ConflictResponse,
@@ -62,13 +63,13 @@ def get_me(
 
 
 # HTTP status for each way a profile edit can be refused.
-_UPDATE_ERROR_STATUS = {"forbidden": 403, "conflict": 409}
+_UPDATE_ERROR_STATUS = {"forbidden": 403, "conflict": 409, "invalid": 422}
 
 
-# noqa: E501  # frob:tests tests/unit/test_me_edit.py::test_patch_me_username_changes_without_current_password
-# noqa: E501  # frob:tests tests/unit/test_me_edit.py::test_patch_me_email_with_wrong_current_password_returns_403
+# frob:tests tests/unit/test_me_edit.py::test_patch_me_username_changes_without_current_password
+# frob:tests tests/unit/test_me_edit.py::test_patch_me_email_with_wrong_current_password_returns_403
 # frob:tests tests/unit/test_me_edit.py::test_patch_me_duplicate_username_returns_409
-# noqa: E501  # frob:tests tests/unit/test_me_edit.py::test_password_change_revokes_every_other_session
+# frob:tests tests/unit/test_me_edit.py::test_password_change_revokes_every_other_session
 # frob:doc docs/index.md#player-api
 @router.patch(
     "",
@@ -76,6 +77,11 @@ _UPDATE_ERROR_STATUS = {"forbidden": 403, "conflict": 409}
     responses={
         401: {"model": ErrorDetail, "description": "Token invalid"},
         403: {"model": ConflictResponse, "description": "Current password wrong"},
+        422: {
+            "model": ConflictResponse,
+            "description": "Invalid body, or current_password missing for an "
+            "email or password change",
+        },
         409: {"model": ConflictResponse, "description": "Field already taken"},
     },
 )
@@ -99,9 +105,9 @@ def patch_me(
 
 
 # frob:ticket 01M2H5T11594WX75ZK5S9FQ3HQ
-# noqa: E501  # frob:tests tests/unit/test_me_delete.py::test_delete_me_anonymizes_and_keeps_match_history
-# noqa: E501  # frob:tests tests/unit/test_me_delete.py::test_delete_me_with_wrong_password_returns_403_and_changes_nothing
-# noqa: E501  # frob:tests tests/unit/test_me_delete.py::test_delete_me_with_cookie_needs_csrf_and_clears_cookie
+# frob:tests tests/unit/test_me_delete.py::test_delete_me_anonymizes_and_keeps_match_history
+# frob:tests tests/unit/test_me_delete.py::test_delete_me_with_wrong_password_returns_403_and_changes_nothing
+# frob:tests tests/unit/test_me_delete.py::test_delete_me_with_cookie_needs_csrf_and_clears_cookie
 # frob:doc docs/index.md#player-api
 @router.delete(
     "",
@@ -126,7 +132,11 @@ def delete_me(
             status_code=403, content={"detail": error.detail, "field": error.field}
         )
     out = Response(status_code=204)
-    clear_session_cookie(out, request.app.state.cfg.cors_origins)
+    clear_session_cookie(
+        out,
+        request.app.state.cfg.cors_origins,
+        request.app.state.cfg.session_cookie_secure,
+    )
     return out
 
 
@@ -160,10 +170,10 @@ def get_my_matches(
 
 
 # frob:ticket 01M5XX2BAE2XG6RGMKF1DZ28QJ
-# noqa: E501  # frob:tests tests/unit/test_me_match_detail.py::test_match_detail_shows_both_players_and_the_elo_delta
-# noqa: E501  # frob:tests tests/unit/test_me_match_detail.py::test_match_detail_is_visible_to_the_other_participant
+# frob:tests tests/unit/test_me_match_detail.py::test_match_detail_shows_both_players_and_the_elo_delta
+# frob:tests tests/unit/test_me_match_detail.py::test_match_detail_is_visible_to_the_other_participant
 # frob:tests tests/unit/test_me_match_detail.py::test_match_detail_unknown_id_is_404
-# noqa: E501  # frob:tests tests/unit/test_me_match_detail.py::test_match_detail_hides_matches_the_caller_did_not_play
+# frob:tests tests/unit/test_me_match_detail.py::test_match_detail_hides_matches_the_caller_did_not_play
 # frob:tests tests/unit/test_me_match_detail.py::test_match_detail_requires_auth
 # frob:doc docs/index.md#player-api
 @router.get(
@@ -182,7 +192,9 @@ def get_my_match(
     """Return one of the caller's matches in full; 404 if unknown or not theirs."""
     result = match_detail(db, ctx.user, match_id)
     if result.is_err:
-        return JSONResponse(status_code=404, content={"detail": "match not found"})
+        return JSONResponse(
+            status_code=404, content=error_content("match not found", "match_id")
+        )
     _log.info("served match %s for user %s", match_id, ctx.user.id)
     return result.danger_ok
 
@@ -251,7 +263,7 @@ def put_equipped(
         error = result.danger_err
         return JSONResponse(
             status_code=_EQUIP_ERROR_STATUS[error.kind],
-            content={"detail": error.detail},
+            content=error_content(error.detail, "item_id"),
         )
     return result.danger_ok
 
@@ -267,7 +279,7 @@ def put_equipped(
     response_class=Response,
     responses={
         401: {"model": ErrorDetail, "description": "Token invalid"},
-        500: {"model": ErrorDetail, "description": "Store unavailable"},
+        503: {"model": ErrorDetail, "description": "Store unavailable, retry"},
     },
 )
 def delete_equipped(
@@ -278,6 +290,6 @@ def delete_equipped(
     result = unequip(db, ctx.user.id)
     if result.is_err:
         return JSONResponse(
-            status_code=500, content={"detail": result.danger_err.detail}
+            status_code=503, content={"detail": result.danger_err.detail}
         )
     return Response(status_code=204)

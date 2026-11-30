@@ -137,15 +137,18 @@ def _make_room(now: datetime) -> None:
 
 
 # frob:doc docs/index.md#auth-api
-# noqa: E501  # frob:tests tests/unit/test_auth_login.py::test_rate_limit_window_resets_after_60_seconds
+# frob:tests tests/unit/test_auth_login.py::test_rate_limit_window_resets_after_60_seconds
 def current_time() -> datetime:
-    """Return the current UTC time; a single call site per login attempt so tests
-    can freeze/advance it by monkeypatching this module's `datetime`."""
+    """Return the current UTC time for the login rate limiter (one reading per attempt).
+
+    Tests freeze/advance the clock by monkeypatching this function; session
+    issue, resolve and revoke read it too, so one patch controls them all.
+    """
     return datetime.now(timezone.utc)
 
 
 # frob:doc docs/index.md#auth-api
-# noqa: E501  # frob:tests tests/unit/test_auth_login.py::test_sixth_failed_login_attempt_in_window_returns_429
+# frob:tests tests/unit/test_auth_login.py::test_sixth_failed_login_attempt_in_window_returns_429
 class LoginRateLimited(BaseModel):
     """Why a login attempt was refused, and how long until the window frees a slot."""
 
@@ -154,11 +157,20 @@ class LoginRateLimited(BaseModel):
 
 # frob:invariant INV-002
 # frob:doc docs/index.md#auth-api
-# noqa: E501  # frob:tests tests/unit/test_auth_login.py::test_sixth_failed_login_attempt_in_window_returns_429
+# frob:tests tests/unit/test_auth_login.py::test_sixth_failed_login_attempt_in_window_returns_429
+def _attempt_key(username: str, client: str) -> str:
+    """The limiter key: one bucket per (client address, case-folded username)."""
+    return f"{client}|{username.lower()}"
+
+
 def reserve_login_attempt(
-    username: str, now: datetime
+    username: str, now: datetime, client: str = ""
 ) -> Result[None, LoginRateLimited]:
     """Atomically check the rate limit and record one attempt for `username` at `now`.
+
+    Attempts are bucketed per (`client`, username), so an attacker who burns
+    a victim's budget only locks the victim out from the attacker's own
+    address, not from everywhere.
 
     Check and record share one lock acquisition, so concurrent requests cannot
     both slip under the limit. Err carries the Retry-After seconds. The caller
@@ -166,7 +178,7 @@ def reserve_login_attempt(
     cleared counts as a failure. `now` is the caller's single `current_time()`
     reading for this request. Usernames are matched case-insensitively.
     """
-    key = username.lower()
+    key = _attempt_key(username, client)
     with _failed_attempts_lock:
         _prune_stale_attempts(key, now)
         attempts = _failed_attempts.get(key)
@@ -182,11 +194,11 @@ def reserve_login_attempt(
 
 
 # frob:doc docs/index.md#auth-api
-# noqa: E501  # frob:tests tests/unit/test_auth_login.py::test_successful_login_clears_the_failed_attempt_counter
-def clear_failed_logins(username: str) -> None:
-    """Clear `username`'s failed-login history, e.g. after a successful login."""
+# frob:tests tests/unit/test_auth_login.py::test_successful_login_clears_the_failed_attempt_counter
+def clear_failed_logins(username: str, client: str = "") -> None:
+    """Clear the (`client`, `username`) failed-login history after a good login."""
     with _failed_attempts_lock:
-        _failed_attempts.pop(username.lower(), None)
+        _failed_attempts.pop(_attempt_key(username, client), None)
 
 
 def _hash_token(token: str) -> str:
@@ -204,7 +216,7 @@ def _as_aware_utc(value: datetime) -> datetime:
 
 
 # frob:doc docs/index.md#public-api
-# noqa: E501  # frob:tests tests/unit/test_sessions.py::test_resolve_session_fails_for_an_expired_token
+# frob:tests tests/unit/test_sessions.py::test_resolve_session_fails_for_an_expired_token
 # frob:tests tests/unit/test_sessions.py::test_resolve_session_fails_for_a_revoked_token
 class SessionError(ErrorSet):
     """Reasons resolve_session can fail: the token is unknown, expired, or revoked."""
@@ -215,9 +227,9 @@ class SessionError(ErrorSet):
 
 
 # frob:doc docs/index.md#public-api
-# noqa: E501  # frob:tests tests/unit/test_sessions.py::test_issue_session_returns_row_and_plaintext_token_once
+# frob:tests tests/unit/test_sessions.py::test_issue_session_returns_row_and_plaintext_token_once
 # frob:tests tests/unit/test_sessions.py::test_issue_session_stores_sha256_hash_of_token
-# noqa: E501  # frob:tests tests/unit/test_sessions.py::test_issue_session_sets_expiry_from_default_ttl
+# frob:tests tests/unit/test_sessions.py::test_issue_session_sets_expiry_from_default_ttl
 def issue_session(db: DBSession, user: User) -> tuple[Session, str]:
     """Create and persist a new Session for `user`; return the row and the one-time plaintext token."""  # noqa: E501
     token = secrets.token_urlsafe(32)
@@ -225,7 +237,7 @@ def issue_session(db: DBSession, user: User) -> tuple[Session, str]:
     session_row = Session(
         user_id=user.id,
         token_hash=_hash_token(token),
-        expires_at=datetime.now(timezone.utc) + timedelta(seconds=ttl),
+        expires_at=current_time() + timedelta(seconds=ttl),
     )
     db.add(session_row)
     db.commit()
@@ -234,8 +246,8 @@ def issue_session(db: DBSession, user: User) -> tuple[Session, str]:
 
 
 # frob:doc docs/index.md#public-api
-# noqa: E501  # frob:tests tests/unit/test_sessions.py::test_resolve_session_succeeds_for_a_valid_token
-# noqa: E501  # frob:tests tests/unit/test_sessions.py::test_resolve_session_fails_for_an_expired_token
+# frob:tests tests/unit/test_sessions.py::test_resolve_session_succeeds_for_a_valid_token
+# frob:tests tests/unit/test_sessions.py::test_resolve_session_fails_for_an_expired_token
 # frob:tests tests/unit/test_sessions.py::test_resolve_session_fails_for_a_revoked_token
 def resolve_session(db: DBSession, token: str) -> Result[Session, SessionError]:
     """Look up the Session for `token`; Err if unknown, expired, or revoked."""
@@ -248,7 +260,7 @@ def resolve_session(db: DBSession, token: str) -> Result[Session, SessionError]:
     if session_row.revoked_at is not None:
         _log.warning("session lookup failed: session %s is revoked", session_row.id)
         return Err(SessionError.Revoked)
-    if _as_aware_utc(session_row.expires_at) <= datetime.now(timezone.utc):
+    if _as_aware_utc(session_row.expires_at) <= current_time():
         _log.warning("session lookup failed: session %s is expired", session_row.id)
         return Err(SessionError.Expired)
     return Ok(session_row)
@@ -258,14 +270,16 @@ def resolve_session(db: DBSession, token: str) -> Result[Session, SessionError]:
 # frob:tests tests/unit/test_sessions.py::test_revoke_session_sets_revoked_at
 def revoke_session(db: DBSession, session_row: Session) -> None:
     """Mark `session_row` revoked (sets revoked_at) and persist it."""
-    session_row.revoked_at = datetime.now(timezone.utc)
+    session_row.revoked_at = current_time()
     db.commit()
     _log.info("revoked session %s", session_row.id)
 
 
-def _revoke_sessions(db: DBSession, user: User, keep: Session | None) -> int:
+def _revoke_sessions(
+    db: DBSession, user: User, keep: Session | None, *, commit: bool = True
+) -> int:
     """Revoke `user`'s live sessions except `keep`; return how many."""
-    now = datetime.now(timezone.utc)
+    now = current_time()
     query = db.query(Session).filter(
         Session.user_id == user.id, Session.revoked_at.is_(None)
     )
@@ -274,20 +288,21 @@ def _revoke_sessions(db: DBSession, user: User, keep: Session | None) -> int:
     sessions = query.all()
     for session_row in sessions:
         session_row.revoked_at = now
-    db.commit()
+    if commit:
+        db.commit()
     return len(sessions)
 
 
 # frob:doc docs/index.md#public-api
-# noqa: E501  # frob:tests tests/unit/test_sessions.py::test_revoke_all_sessions_revokes_every_non_revoked_session_for_user
-def revoke_all_sessions(db: DBSession, user: User) -> None:
-    """Revoke every non-revoked Session belonging to `user`."""
-    count = _revoke_sessions(db, user, keep=None)
+# frob:tests tests/unit/test_sessions.py::test_revoke_all_sessions_revokes_every_non_revoked_session_for_user
+def revoke_all_sessions(db: DBSession, user: User, *, commit: bool = True) -> None:
+    """Revoke every non-revoked Session of `user`; `commit=False` leaves the commit to the caller."""  # noqa: E501
+    count = _revoke_sessions(db, user, keep=None, commit=commit)
     _log.info("revoked %d sessions for user %s", count, user.id)
 
 
 # frob:doc docs/index.md#public-api
-# noqa: E501  # frob:tests tests/unit/test_me_edit.py::test_revoke_other_sessions_keeps_only_the_given_session
+# frob:tests tests/unit/test_me_edit.py::test_revoke_other_sessions_keeps_only_the_given_session
 def revoke_other_sessions(db: DBSession, user: User, keep: Session) -> None:
     """Revoke every non-revoked Session of `user` except `keep` (e.g. after a password change)."""  # noqa: E501
     count = _revoke_sessions(db, user, keep=keep)

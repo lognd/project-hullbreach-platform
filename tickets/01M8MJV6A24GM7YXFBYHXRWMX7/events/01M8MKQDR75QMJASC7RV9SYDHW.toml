@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Move focus on route change and close the mobile menu on Escape"
+new = "Move focus to the page heading on route change"
+at = "2026-11-29T21:35:08Z"
+actor = "lognd"
+rev = 1

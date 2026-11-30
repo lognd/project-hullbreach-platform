@@ -1,0 +1,59 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-29T21:34:03Z"
+digest = "86d74768ecf070f822b780f3bc9b371e5e6cf3a23a7bc656c9c796553438ddc6"
+exit_code = 0
+head = "e0d69077fceaac704e6952f169b443149ebdad5c"
+inline = '''
+
+ RUN  v4.1.11 <worktree>
+
+stdout | web/tests/unit/SessionRestore.test.tsx > session restore and request hardening > makes no request for a browser that never signed in, and clears a stale hint
+[session] no session to restore from the cookie ApiError: not authenticated
+    at errorFromResponse (<worktree>/web/src/api/auth.ts:151:10)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at requestJson (<worktree>/web/src/api/auth.ts:211:11)
+    at restoreSession (<worktree>/web/src/auth/session.ts:104:16)
+    at <worktree>/web/tests/unit/SessionRestore.test.tsx:70:5
+    at file://<worktree>/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20 {
+  status: 401,
+  detail: 'not authenticated',
+  field: undefined,
+  fieldErrors: undefined
+}
+
+stdout | web/tests/unit/SessionRestore.test.tsx > session restore and request hardening > stays signed out when the server answers 401 or is unreachable
+[session] no session to restore from the cookie ApiError: not authenticated
+    at errorFromResponse (<worktree>/web/src/api/auth.ts:151:10)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at requestJson (<worktree>/web/src/api/auth.ts:211:11)
+    at restoreSession (<worktree>/web/src/auth/session.ts:104:16)
+    at <worktree>/web/tests/unit/SessionRestore.test.tsx:85:5
+    at file://<worktree>/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20 {
+  status: 401,
+  detail: 'not authenticated',
+  field: undefined,
+  fieldErrors: undefined
+}
+
+ \u{2713} web/tests/unit/SessionRestore.test.tsx (5 tests) 18ms
+ \u{2713} web/tests/unit/Register.test.tsx (14 tests) 1235ms
+     \u{2713} shows field error next to the offending input  493ms
+
+ Test Files  2 passed (2)
+      Tests  19 passed (19)
+   Start at  16:34:06
+   Duration  14.63s (transform 545ms, setup 3.07s, import 3.49s, tests 1.25s, environment 14.23s)
+
+JSON report written to /tmp/frob-vitest-909391-0.json
+'''
+passed = true
+provider = "vitest"
+ref = "web/tests/unit/SessionRestore.test.tsx web/tests/unit/Register.test.tsx"
+size = 1935
+status = "measured"
+test_count = 19
+tests_digest = "23660948a9791d7825dfea84e7f7b6f257c70c01a6415a50c88b6cd1e576a219"
+at = "2026-11-29T21:34:03Z"
+actor = "lognd"
+rev = 1

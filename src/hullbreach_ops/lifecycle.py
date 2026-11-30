@@ -41,7 +41,7 @@ _API_WAIT_SECONDS = 45.0
 _WEB_WAIT_SECONDS = 60.0
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_lifecycle.py::test_db_container_parses_compose_ps_lines_and_arrays
+# frob:tests tests/unit/test_ops_lifecycle.py::test_db_container_parses_compose_ps_lines_and_arrays
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 class DbContainer(BaseModel):
     """The compose `db` service as `docker compose ps` reports it."""
@@ -62,7 +62,7 @@ class DbContainer(BaseModel):
         return any(not p.startswith("127.0.0.1:") for p in self.published)
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_lifecycle.py::test_start_stop_records_and_ends_the_api_and_web
+# frob:tests tests/unit/test_ops_lifecycle.py::test_start_stop_records_and_ends_the_api_and_web
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 class ProcessRecord(BaseModel):
     """A background API or website process this tooling started."""
@@ -104,7 +104,7 @@ def run_ok(
     return Err(_command_error(what, result, fix))
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_lifecycle.py::test_db_container_parses_compose_ps_lines_and_arrays
+# frob:tests tests/unit/test_ops_lifecycle.py::test_db_container_parses_compose_ps_lines_and_arrays
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 def parse_compose_ps(text: str) -> list[DbContainer]:
     """Parse `docker compose ps --format json` output (JSON lines or one array)."""
@@ -142,7 +142,7 @@ def parse_compose_ps(text: str) -> list[DbContainer]:
     return containers
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_lifecycle.py::test_db_container_parses_compose_ps_lines_and_arrays
+# frob:tests tests/unit/test_ops_lifecycle.py::test_db_container_parses_compose_ps_lines_and_arrays
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 @propagate
 def db_container(ctx: OpsContext) -> Result[DbContainer | None, OpsError]:
@@ -245,7 +245,7 @@ def _record_path(ctx: OpsContext, service: Service) -> Path:
     return ctx.settings.run_dir / f"{service}.json"
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_lifecycle.py::test_start_stop_records_and_ends_the_api_and_web
+# frob:tests tests/unit/test_ops_lifecycle.py::test_start_stop_records_and_ends_the_api_and_web
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 def read_record(ctx: OpsContext, service: Service) -> ProcessRecord | None:
     """The live process `start` recorded for `service`, or None (stale records are removed)."""  # noqa: E501
@@ -268,14 +268,14 @@ def _write_record(ctx: OpsContext, service: Service, record: ProcessRecord) -> N
     path.write_text(record.model_dump_json(), encoding="utf-8")
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_lifecycle.py::test_start_stop_records_and_ends_the_api_and_web
+# frob:tests tests/unit/test_ops_lifecycle.py::test_start_stop_records_and_ends_the_api_and_web
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 def log_path(ctx: OpsContext, service: Service) -> Path:
     """The log file the background `service` writes to."""
     return ctx.settings.logs_dir / _LOG_NAMES[service]
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_lifecycle.py::test_start_reports_an_api_that_never_answers_with_its_log
+# frob:tests tests/unit/test_ops_lifecycle.py::test_start_reports_an_api_that_never_answers_with_its_log
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 def log_tail(path: Path, lines: int = 20) -> list[str]:
     """The last `lines` lines of a log file ([] when it does not exist)."""
@@ -430,7 +430,7 @@ def start_web(ctx: OpsContext, host: str) -> Result[ProcessRecord, OpsError]:
     return Ok(record)
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_lifecycle.py::test_start_stop_records_and_ends_the_api_and_web
+# frob:tests tests/unit/test_ops_lifecycle.py::test_start_stop_records_and_ends_the_api_and_web
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 def stop_service(ctx: OpsContext, service: Service) -> bool:
     """End the recorded `service` process; False when none was running."""
@@ -468,8 +468,8 @@ def print_urls(ctx: OpsContext, host: str) -> None:
     )
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_lifecycle.py::test_start_reports_a_compose_failure_with_fix_steps
-# noqa: E501  # frob:tests tests/unit/test_ops_lifecycle.py::test_start_stop_records_and_ends_the_api_and_web
+# frob:tests tests/unit/test_ops_lifecycle.py::test_start_reports_a_compose_failure_with_fix_steps
+# frob:tests tests/unit/test_ops_lifecycle.py::test_start_stop_records_and_ends_the_api_and_web
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 @propagate
 def start(ctx: OpsContext, host: str | None = None) -> Result[None, OpsError]:
@@ -493,7 +493,7 @@ def start(ctx: OpsContext, host: str | None = None) -> Result[None, OpsError]:
     return Ok(None)
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_lifecycle.py::test_start_stop_records_and_ends_the_api_and_web
+# frob:tests tests/unit/test_ops_lifecycle.py::test_start_stop_records_and_ends_the_api_and_web
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 @propagate
 def stop(ctx: OpsContext) -> Result[None, OpsError]:
@@ -558,7 +558,7 @@ def status(ctx: OpsContext) -> Result[None, OpsError]:
     return Ok(None)
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_lifecycle.py::test_reset_db_requires_the_exact_volume_name
+# frob:tests tests/unit/test_ops_lifecycle.py::test_reset_db_requires_the_exact_volume_name
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 @propagate
 def reset_db(ctx: OpsContext) -> Result[None, OpsError]:

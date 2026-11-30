@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, Header, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session as DBSession
 
@@ -38,7 +38,7 @@ class AuthContext:
 # frob:doc docs/index.md#public-api
 # frob:tests tests/unit/test_sessions.py::test_expired_token_returns_401
 # frob:tests tests/unit/test_sessions.py::test_revoked_token_returns_401
-# noqa: E501  # frob:tests tests/unit/test_sessions.py::test_missing_authorization_header_returns_401_not_403
+# frob:tests tests/unit/test_sessions.py::test_missing_authorization_header_returns_401_not_403
 # frob:ticket 01M4GS9A33TBP96SJ646TZCHZ0
 # frob:tests tests/unit/test_auth_cookie.py::test_cookie_authenticates_me
 def get_current_user(
@@ -60,12 +60,20 @@ def get_current_user(
         _log.warning("get_current_user: %s", extracted.danger_err)
         if extracted.danger_err is TokenError.CsrfHeaderMissing:
             raise HTTPException(status_code=403, detail="CSRF header required")
-        raise HTTPException(status_code=401, detail="not authenticated")
+        raise HTTPException(
+            status_code=401,
+            detail="not authenticated",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
     result = resolve_session(db, extracted.danger_ok)
     if result.is_err:
         _log.warning("get_current_user: %s", result.danger_err)
-        raise HTTPException(status_code=401, detail="not authenticated")
+        raise HTTPException(
+            status_code=401,
+            detail="not authenticated",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
     session_row = result.danger_ok
     user = db.get(User, session_row.user_id)
@@ -75,7 +83,11 @@ def get_current_user(
             session_row.id,
             session_row.user_id,
         )
-        raise HTTPException(status_code=401, detail="not authenticated")
+        raise HTTPException(
+            status_code=401,
+            detail="not authenticated",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
     # Read by AccessLogMiddleware to put the caller on the request's access line.
     request.state.user_id = str(user.id)
@@ -84,9 +96,9 @@ def get_current_user(
 
 
 # frob:doc docs/index.md#public-api
-# noqa: E501  # frob:tests tests/unit/test_roles.py::test_player_token_on_admin_route_returns_403_with_permissions_message
+# frob:tests tests/unit/test_roles.py::test_player_token_on_admin_route_returns_403_with_permissions_message
 # frob:tests tests/unit/test_roles.py::test_admin_token_on_admin_route_returns_200
-# noqa: E501  # frob:tests tests/unit/test_roles.py::test_missing_admin_route_dependency_never_returns_401_for_a_valid_player
+# frob:tests tests/unit/test_roles.py::test_missing_admin_route_dependency_never_returns_401_for_a_valid_player
 def require_admin(ctx: AuthContext = Depends(get_current_user)) -> AuthContext:
     """Require the resolved caller to hold the admin role, or raise 403.
 
@@ -107,15 +119,18 @@ def require_admin(ctx: AuthContext = Depends(get_current_user)) -> AuthContext:
 # frob:doc docs/index.md#leaderboard
 def get_optional_user(
     request: Request,
-    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
+    authorization: str | None = Header(None, include_in_schema=False),
     db: DBSession = Depends(get_db),
 ) -> User | None:
     """Return the caller's user when the bearer token is valid, else None (never 401).
 
     For public routes that only personalize: a missing, expired or revoked
-    token reads as an anonymous visitor.
+    token reads as an anonymous visitor. The header is read directly rather
+    than through `HTTPBearer` so OpenAPI does not list these routes as
+    requiring authentication.
     """
-    bearer = credentials.credentials if credentials else None
+    scheme, _, credentials = (authorization or "").partition(" ")
+    bearer = credentials.strip() or None if scheme.lower() == "bearer" else None
     extracted = extract_token(request, bearer)
     if extracted.is_err:
         return None

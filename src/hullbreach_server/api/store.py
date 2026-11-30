@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from hullbreach_server.api.errors import error_content
 from hullbreach_server.auth import AuthContext, ErrorDetail, get_current_user
 from hullbreach_server.db import get_db
 from hullbreach_server.logging import get_logger
@@ -61,6 +62,6 @@ def post_purchase(
         error = result.danger_err
         return JSONResponse(
             status_code=_PURCHASE_ERROR_STATUS[error.kind],
-            content={"detail": error.detail},
+            content=error_content(error.detail, "item_id"),
         )
     return result.danger_ok

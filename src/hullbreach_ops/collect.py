@@ -40,7 +40,7 @@ def _system_facts(ctx: OpsContext) -> str:
     )
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_collect.py::test_collect_bundles_redacted_output_and_logs_but_never_env
+# frob:tests tests/unit/test_ops_collect.py::test_collect_bundles_redacted_output_and_logs_but_never_env
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 def collect(ctx: OpsContext) -> Result[Path, OpsError]:
     """Write hullbreach-support-<time>.zip in the checkout and return its path."""

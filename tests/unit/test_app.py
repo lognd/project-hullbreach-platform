@@ -9,13 +9,20 @@ from fastapi import FastAPI
 from hullbreach_server.app import App, AppConfig, create_app
 
 
+def _empty_config(tmp_path: Path) -> Path:
+    """Write an empty TOML file: a named config that holds no settings."""
+    path = tmp_path / "empty.toml"
+    path.write_text("")
+    return path
+
+
 def test_app_config_from_external_with_no_config_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # frob:tests src/hullbreach_server/app/config.py::AppConfig.from_external kind="unit"
     monkeypatch.setenv("HULLBREACH_DATABASE_URL", "postgresql://u:p@db/x")
     cfg = AppConfig.from_external(
-        argparse.Namespace(host=None, port=None), config_file=tmp_path / "missing.toml"
+        argparse.Namespace(host=None, port=None), config_file=_empty_config(tmp_path)
     ).unwrap()
     assert cfg == AppConfig(database_url="postgresql://u:p@db/x")
 
@@ -48,7 +55,7 @@ def _external(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, **env: str):
     for key, value in env.items():
         monkeypatch.setenv(f"HULLBREACH_{key.upper()}", value)
     return AppConfig.from_external(
-        argparse.Namespace(), config_file=tmp_path / "missing.toml"
+        argparse.Namespace(), config_file=_empty_config(tmp_path)
     )
 
 
@@ -104,7 +111,7 @@ def test_from_external_requires_a_database_url(
     # frob:tests src/hullbreach_server/app/config.py::AppConfig kind="unit"
     monkeypatch.delenv("HULLBREACH_DATABASE_URL", raising=False)
     result = AppConfig.from_external(
-        argparse.Namespace(), config_file=tmp_path / "missing.toml"
+        argparse.Namespace(), config_file=_empty_config(tmp_path)
     )
     assert result.is_err
     assert "database_url" in str(result.danger_err)
@@ -143,6 +150,7 @@ def test_from_external_honours_hullbreach_config_env(
     assert AppConfig.from_external(argparse.Namespace()).unwrap().port == 777
 
 
+# frob:tests src/hullbreach_server/app/config.py::AppConfig.validate_cors_origins kind="unit"
 def test_cors_list_is_stripped_and_empty_entries_dropped(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -240,6 +248,7 @@ def test_app_is_constructible_without_binding_a_socket() -> None:
 
 
 # frob:ticket 01M2KR6R33VE66XY6M4Z9PQATE
+# frob:tests src/hullbreach_server/app/app.py::App.__call__ kind="unit"
 def test_app_call_exits_nonzero_naming_host_when_database_unreachable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -322,3 +331,14 @@ def test_lifespan_initialises_and_disposes_the_engine() -> None:
         assert str(get_engine().url) == "sqlite://"
     with pytest.raises(RuntimeError):
         get_engine()
+
+
+def test_a_named_config_file_that_does_not_exist_is_an_error(tmp_path: Path) -> None:
+    """A mistyped --config / HULLBREACH_CONFIG path fails loudly, not silently."""
+    # frob:tests src/hullbreach_server/app/config.py::AppConfig.from_external kind="unit"
+    result = AppConfig.from_external(
+        argparse.Namespace(), config_file=tmp_path / "missing.toml"
+    )
+
+    assert result.is_err
+    assert "does not exist" in result.danger_err.message

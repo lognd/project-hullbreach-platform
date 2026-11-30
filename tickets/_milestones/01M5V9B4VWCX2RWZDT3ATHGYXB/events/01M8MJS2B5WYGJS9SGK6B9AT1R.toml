@@ -1,0 +1,6 @@
+kind = "criterion"
+op = "add"
+text = "given two completed matches reported by the game server, when the results are recorded, then both players ratings change by the ELO rule and the match shows in each history"
+at = "2026-11-29T21:18:34Z"
+actor = "lognd"
+rev = 1

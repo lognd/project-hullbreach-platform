@@ -96,7 +96,7 @@ def equip(
 # frob:ticket 01M5XYWVF56BWJXQ43EBP9FP8F
 # frob:doc docs/index.md#equipped-skin
 class UnequipError(BaseModel):
-    """Why an unequip failed (the store was unavailable); maps to HTTP 500."""
+    """Why an unequip failed (the store was unavailable); maps to HTTP 503."""
 
     detail: str
 
@@ -108,19 +108,28 @@ class UnequipError(BaseModel):
 # frob:tests tests/unit/test_active_skin.py::test_unequip_leaves_other_players_alone
 def unequip(db: DBSession, user_id: uuid.UUID) -> Result[bool, UnequipError]:
     """Clear and commit `user_id`'s equipped skin; Ok(True) if one was removed."""
-    row = db.get(EquippedSkin, user_id)
-    if row is None:
-        _log.debug("unequip for %s: nothing equipped", user_id)
-        return Ok(False)
-    item_name = db.scalar(select(Item.name).where(Item.id == row.item_id))
+    item_name = db.scalar(
+        select(Item.name)
+        .join(EquippedSkin, EquippedSkin.item_id == Item.id)
+        .where(EquippedSkin.user_id == user_id)
+    )
     username = db.scalar(select(User.username).where(User.id == user_id))
     try:
-        db.delete(row)
+        # A set-based delete is idempotent: a concurrent unequip that already
+        # removed the row cannot make this one raise a stale-row error.
+        removed = db.scalars(
+            delete(EquippedSkin)
+            .where(EquippedSkin.user_id == user_id)
+            .returning(EquippedSkin.item_id)
+        ).all()
         db.commit()
     except SQLAlchemyError:
         db.rollback()
         _log.exception("unequip failed for %s", user_id)
         return Err(UnequipError(detail="could not unequip, try again"))
+    if not removed:
+        _log.debug("unequip for %s: nothing equipped", user_id)
+        return Ok(False)
     log_event(_log, "skin unequipped: %r removed %r", username, item_name)
     return Ok(True)
 

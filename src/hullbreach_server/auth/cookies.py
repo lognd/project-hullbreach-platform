@@ -49,7 +49,11 @@ def cookie_secure(origins: list[str]) -> bool:
 # frob:ticket 01M4GS9A33TBP96SJ646TZCHZ0
 # frob:tests tests/unit/test_auth_cookie.py::test_login_sets_httponly_samesite_cookie
 def set_session_cookie(
-    response: Response, token: str, expires_at: datetime, origins: list[str]
+    response: Response,
+    token: str,
+    expires_at: datetime,
+    origins: list[str],
+    secure: bool | None = None,
 ) -> None:
     """Attach the HttpOnly SameSite=Lax session cookie, expiring with the session row."""  # noqa: E501
     if expires_at.tzinfo is None:
@@ -62,21 +66,23 @@ def set_session_cookie(
         path=_COOKIE_PATH,
         httponly=True,
         samesite="lax",
-        secure=cookie_secure(origins),
+        secure=cookie_secure(origins) if secure is None else secure,
     )
     _log.info("session cookie set (max_age=%ss)", max_age)
 
 
 # frob:ticket 01M4GS9A33TBP96SJ646TZCHZ0
 # frob:tests tests/unit/test_auth_cookie.py::test_logout_clears_cookie
-def clear_session_cookie(response: Response, origins: list[str]) -> None:
+def clear_session_cookie(
+    response: Response, origins: list[str], secure: bool | None = None
+) -> None:
     """Expire the session cookie in the browser."""
     response.delete_cookie(
         SESSION_COOKIE_NAME,
         path=_COOKIE_PATH,
         httponly=True,
         samesite="lax",
-        secure=cookie_secure(origins),
+        secure=cookie_secure(origins) if secure is None else secure,
     )
     _log.info("session cookie cleared")
 

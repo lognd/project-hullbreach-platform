@@ -1,0 +1,7 @@
+kind = "field"
+field = "persona"
+old = "operator"
+new = "a hullbreach match player"
+at = "2026-11-29T22:10:10Z"
+actor = "lognd"
+rev = 1

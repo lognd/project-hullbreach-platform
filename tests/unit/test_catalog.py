@@ -60,10 +60,15 @@ def test_catalog_filters_by_category(client, db_session, monkeypatch) -> None:
     assert body["items"]
     assert {item["category"] for item in body["items"]} == {"badge"}
     assert len(body["categories"]) == 8
-    assert client.get(_URL, params={"category": "nope"}).json()["items"] == []
+    bad = client.get(_URL, params={"category": "nope"})
+    assert bad.status_code == 422
+    assert bad.json()["field"] == "category"
+    assert "badge" in bad.json()["detail"]
 
 
 # frob:ticket 01M2H5T121VAJY5NDGSEH8PTH7
+# frob:tests src/hullbreach_server/services/catalog.py::owned_item_ids kind="unit"
+# frob:tests src/hullbreach_server/services/catalog.py::list_catalog kind="unit"
 def test_catalog_flags_owned_items_for_signed_in_caller(
     client, db_session, monkeypatch, pilots
 ) -> None:
@@ -98,6 +103,7 @@ def test_catalog_database_failure_is_503(client, monkeypatch) -> None:
 
 
 # frob:ticket 01M2H5T121VAJY5NDGSEH8PTH7
+# frob:tests src/hullbreach_server/services/catalog.py::list_inventory kind="unit"
 def test_me_inventory_lists_owned_items(
     client, db_session, monkeypatch, pilots
 ) -> None:

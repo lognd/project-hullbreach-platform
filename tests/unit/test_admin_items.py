@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
 
 from hullbreach_server.db.models.inventory import InventoryEntry
 from hullbreach_server.db.models.item import Item
 from hullbreach_server.services.currency import grant
 from tests.unit.admin_fakes import admin_headers, headers_for, make_user
+from tests.unit.clock import FIXED_NOW
 
 URL = "/api/v1/admin/items"
 NEW = {"slug": "red-hull", "name": "Red Hull", "price": 100, "category": "skins"}
@@ -16,6 +16,11 @@ NEW = {"slug": "red-hull", "name": "Red Hull", "price": 100, "category": "skins"
 
 # frob:ticket 01M2H5T12CA6BAHAQ9Q4WFRQM6
 # frob:tests src/hullbreach_server/services/admin.py::create_item kind="unit"
+# frob:tests src/hullbreach_server/api/admin/items.py::get_items kind="unit"
+# frob:tests src/hullbreach_server/api/admin/items.py::post_item kind="unit"
+# frob:tests src/hullbreach_server/api/admin/items.py::patch_item kind="unit"
+# frob:tests src/hullbreach_server/services/admin.py::list_items kind="unit"
+# frob:tests src/hullbreach_server/services/admin.py::update_item kind="unit"
 def test_create_edit_and_duplicate_slug(client, db_session) -> None:
     _admin, headers = admin_headers(db_session)
 
@@ -32,6 +37,7 @@ def test_create_edit_and_duplicate_slug(client, db_session) -> None:
 
 # frob:ticket 01M2H5T12CA6BAHAQ9Q4WFRQM6
 # frob:tests src/hullbreach_server/services/admin.py::retire_item kind="unit"
+# frob:tests src/hullbreach_server/api/admin/items.py::delete_item kind="unit"
 def test_retired_item_leaves_catalog_and_store_but_stays_owned(
     client, db_session
 ) -> None:
@@ -43,9 +49,7 @@ def test_retired_item_leaves_catalog_and_store_but_stays_owned(
     item_id = client.post(URL, json=NEW, headers=headers).json()["id"]
     item = db_session.get(Item, uuid.UUID(item_id))
     db_session.add(
-        InventoryEntry(
-            user_id=owner.id, item_id=item.id, acquired_at=datetime.now(timezone.utc)
-        )
+        InventoryEntry(user_id=owner.id, item_id=item.id, acquired_at=FIXED_NOW)
     )
     db_session.commit()
 

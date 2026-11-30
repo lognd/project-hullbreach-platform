@@ -41,7 +41,7 @@ MANUAL_STEPS = (
 )
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_wipe.py::test_other_pgdata_volumes_skips_ours_and_tolerates_docker_errors
+# frob:tests tests/unit/test_ops_wipe.py::test_other_pgdata_volumes_skips_ours_and_tolerates_docker_errors
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 def other_pgdata_volumes(ctx: OpsContext) -> list[str]:
     """Database volumes of other compose projects on this docker host ([] if unknown)."""  # noqa: E501
@@ -58,24 +58,34 @@ def other_pgdata_volumes(ctx: OpsContext) -> list[str]:
     return sorted(n for n in names if n != ctx.settings.db_volume)
 
 
+def _local_files(ctx: OpsContext) -> list[tuple[Path, bool]]:
+    """Pick the files to clear as (path, truncate-instead-of-delete) pairs.
+
+    The open log stays in place, emptied, because a running service holds it.
+    """
+    s = ctx.settings
+    picked: list[tuple[Path, bool]] = []
+    for directory in (s.logs_dir, s.run_dir):
+        for path in sorted(directory.glob("*")) if directory.is_dir() else []:
+            if path.is_file():
+                picked.append(
+                    (path, path.name == _OPEN_LOG and directory == s.logs_dir)
+                )
+    picked.extend((bundle, False) for bundle in sorted(s.root.glob(_BUNDLE_GLOB)))
+    return picked
+
+
 # frob:tests tests/unit/test_ops_wipe.py::test_wipe_demo_removes_volumes_and_local_files
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 def clear_local_files(ctx: OpsContext) -> list[Path]:
     """Delete logs, pid records and support zips; return what was removed."""
-    s = ctx.settings
     removed: list[Path] = []
-    for directory in (s.logs_dir, s.run_dir):
-        for path in sorted(directory.glob("*")) if directory.is_dir() else []:
-            if not path.is_file():
-                continue
-            if path.name == _OPEN_LOG and directory == s.logs_dir:
-                path.write_text("", encoding="utf-8")
-            else:
-                path.unlink(missing_ok=True)
-            removed.append(path)
-    for bundle in sorted(s.root.glob(_BUNDLE_GLOB)):
-        bundle.unlink(missing_ok=True)
-        removed.append(bundle)
+    for path, keep_file in _local_files(ctx):
+        if keep_file:
+            path.write_text("", encoding="utf-8")
+        else:
+            path.unlink(missing_ok=True)
+        removed.append(path)
     _log.warning("wipe: removed %d local files", len(removed))
     return removed
 
@@ -106,9 +116,9 @@ def _print_plan(ctx: OpsContext) -> None:
     ctx.console.line("It cannot be undone.")
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_wipe.py::test_wipe_demo_needs_a_person_and_the_exact_volume_name
-# noqa: E501  # frob:tests tests/unit/test_ops_wipe.py::test_wipe_demo_reports_a_docker_failure_without_touching_files
-# noqa: E501  # frob:tests tests/unit/test_ops_wipe.py::test_wipe_demo_warns_when_the_project_name_is_overridden
+# frob:tests tests/unit/test_ops_wipe.py::test_wipe_demo_needs_a_person_and_the_exact_volume_name
+# frob:tests tests/unit/test_ops_wipe.py::test_wipe_demo_reports_a_docker_failure_without_touching_files
+# frob:tests tests/unit/test_ops_wipe.py::test_wipe_demo_warns_when_the_project_name_is_overridden
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 @propagate
 def wipe_demo(ctx: OpsContext) -> Result[None, OpsError]:

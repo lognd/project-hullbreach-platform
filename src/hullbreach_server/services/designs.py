@@ -108,7 +108,7 @@ def _depth(value: object) -> int:
 # frob:ticket 01M2H5T12SY6DWG2W72KDMBC3Z
 # frob:doc docs/index.md#ship-designs
 # frob:tests tests/unit/test_designs.py::test_validate_design_rejects_each_bad_shape
-# noqa: E501  # frob:tests tests/unit/test_designs.py::test_oversized_design_returns_413_naming_the_limit
+# frob:tests tests/unit/test_designs.py::test_oversized_design_returns_413_naming_the_limit
 # frob:tests tests/unit/test_designs.py::test_wrong_format_version_returns_422
 def validate_design(design: dict[str, Any]) -> Result[str, DesignError]:
     """Check `design` against the BlockGridDesign limits; Ok is its JSON text."""
@@ -216,7 +216,7 @@ def list_designs(db: DBSession, user: User) -> list[DesignSummary]:
 # frob:ticket 01M2H5T12SY6DWG2W72KDMBC3Z
 # frob:doc docs/index.md#ship-designs
 # frob:tests tests/unit/test_designs.py::test_create_then_get_roundtrips_the_design
-# noqa: E501  # frob:tests tests/unit/test_designs.py::test_create_beyond_the_per_player_cap_returns_409
+# frob:tests tests/unit/test_designs.py::test_create_beyond_the_per_player_cap_returns_409
 def create_design(
     db: DBSession, user: User, name: str, design: dict[str, Any]
 ) -> Result[DesignOut, DesignError]:
@@ -227,6 +227,8 @@ def create_design(
             "design rejected for user %s: %s", user.id, checked.danger_err.detail
         )
         return Err(checked.danger_err)
+    # Serialize concurrent creates for this player so the cap is a hard bound.
+    db.execute(select(User.id).where(User.id == user.id).with_for_update())
     count = db.scalar(
         select(func.count())
         .select_from(ShipDesign)
@@ -263,7 +265,7 @@ def create_design(
 
 # frob:ticket 01M2H5T12SY6DWG2W72KDMBC3Z
 # frob:doc docs/index.md#ship-designs
-# noqa: E501  # frob:tests tests/unit/test_designs.py::test_other_players_design_is_404_for_get_put_delete
+# frob:tests tests/unit/test_designs.py::test_other_players_design_is_404_for_get_put_delete
 def get_design(
     db: DBSession, user: User, design_id: uuid.UUID
 ) -> Result[DesignOut, DesignError]:

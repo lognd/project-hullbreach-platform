@@ -13,6 +13,7 @@ URL = "/api/v1/admin/matches"
 
 # frob:ticket 01M2H5T12CA6BAHAQ9Q4WFRQM6
 # frob:tests src/hullbreach_server/services/admin.py::void_match kind="unit"
+# frob:tests src/hullbreach_server/api/admin/matches.py::post_void kind="unit"
 def test_void_restores_ratings_and_balances_and_hides_the_match(
     client, db_session
 ) -> None:
@@ -49,3 +50,26 @@ def test_void_twice_conflicts_and_unknown_match_404(client, db_session) -> None:
     gone = client.post(f"{URL}/{uuid.uuid4()}/void", json=body, headers=headers)
 
     assert (first.status_code, second.status_code, gone.status_code) == (200, 409, 404)
+
+
+# frob:ticket 01M2H5T12CA6BAHAQ9Q4WFRQM6
+# frob:tests src/hullbreach_server/services/admin.py::void_match kind="unit"
+def test_void_takes_the_gain_back_when_the_player_has_played_since(
+    client, db_session
+) -> None:
+    """A later match keeps its row; a compensating change removes the voided gain."""
+    _admin, headers = admin_headers(db_session)
+    w, lo, other = (make_user(db_session, n) for n in ("w", "lo", "other"))
+    first = play(db_session, w, lo)
+    gained = current_rating(db_session, w.id) - 1200
+    assert gained > 0
+    play(db_session, other, w)
+    before_void = current_rating(db_session, w.id)
+
+    response = client.post(
+        f"{URL}/{first}/void", json={"reason": "bug"}, headers=headers
+    )
+
+    assert response.status_code == 200
+    assert current_rating(db_session, w.id) == before_void - gained
+    assert current_rating(db_session, lo.id) == 1200

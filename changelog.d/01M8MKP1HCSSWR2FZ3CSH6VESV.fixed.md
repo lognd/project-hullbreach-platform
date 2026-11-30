@@ -1,0 +1,1 @@
+API errors share one `{detail, field, errors}` shape with human messages, bad ids are a styled 404, X-Frame-Options is sent, DELETE /me/equipped never returns 500, and leaderboard/catalog are documented as public.

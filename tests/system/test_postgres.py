@@ -15,7 +15,7 @@ import pytest
 from alembic import command
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from sqlalchemy import Engine, func, select, text
+from sqlalchemy import Engine, func, inspect, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from hullbreach_server.app import AppConfig, create_app
@@ -72,6 +72,12 @@ def test_upgrade_downgrade_upgrade_round_trips(pg_schema_url: str) -> None:
     command.upgrade(cfg, "head")
     command.downgrade(cfg, "base")
     command.upgrade(cfg, "head")
+
+    engine = create_db_engine(pg_schema_url)
+    try:
+        assert "users" in inspect(engine).get_table_names()
+    finally:
+        engine.dispose()
 
 
 # frob:ticket 01M4GTCNCSN1GJ77PADXAQG1QS

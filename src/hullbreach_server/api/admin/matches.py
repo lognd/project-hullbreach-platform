@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
-from hullbreach_server.api.admin._common import ReasonBody, error_response
+from hullbreach_server.api.admin._common import ReasonBody, respond
 from hullbreach_server.auth import AuthContext, require_admin
 from hullbreach_server.db import get_db
 from hullbreach_server.services import admin as svc
@@ -26,7 +26,4 @@ def post_void(
     ctx: AuthContext = Depends(require_admin),
 ) -> svc.VoidResult | JSONResponse:
     """Void a match, reversing its rating changes and currency payouts."""
-    result = svc.void_match(db, ctx.user.id, match_id, body.reason)
-    if result.is_err:
-        return error_response(result.danger_err)
-    return result.danger_ok
+    return respond(svc.void_match(db, ctx.user.id, match_id, body.reason))

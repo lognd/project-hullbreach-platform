@@ -45,7 +45,7 @@ _LOG_PATTERNS = (
 _ANSI = {"PASS": "32", "WARN": "33", "FAIL": "31", "PENDING": "36", "SKIP": "90"}
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_console.py::test_redact_hides_registered_and_pattern_secrets
+# frob:tests tests/unit/test_ops_console.py::test_redact_hides_registered_and_pattern_secrets
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 def redact(text: str, secrets: Sequence[str] = (), *, log: bool = False) -> str:
     """Replace known secret values and credential-looking tokens in `text`.
@@ -59,7 +59,7 @@ def redact(text: str, secrets: Sequence[str] = (), *, log: bool = False) -> str:
     return text
 
 
-# noqa: E501  # frob:tests tests/unit/test_ops_console.py::test_console_writes_redacted_lines_and_keeps_a_transcript
+# frob:tests tests/unit/test_ops_console.py::test_console_writes_redacted_lines_and_keeps_a_transcript
 # frob:tests tests/unit/test_ops_console.py::test_confirm_defaults_to_no
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 class Console:
@@ -83,6 +83,11 @@ class Console:
         self._ask_secret = ask_secret
         self._secrets: list[str] = []
         self._transcript: list[str] = []
+
+    @classmethod
+    def for_terminal(cls) -> Console:
+        """A console on the real terminal, coloured only when stdout is a tty."""
+        return cls(sys.stdout, color=sys.stdout.isatty())
 
     def muted(self) -> Console:
         """A console that shares this one's secrets but shows nothing and never asks."""

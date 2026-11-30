@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "retroactive closeout: Shipped on the polish branch; ticket filed after the fact so the changelog fragment names a ledger ticket."
+at = "2026-11-29T21:34:22Z"
+actor = "lognd"
+rev = 1

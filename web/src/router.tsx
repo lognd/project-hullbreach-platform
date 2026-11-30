@@ -2,6 +2,8 @@ import { createBrowserRouter } from "react-router-dom";
 import { App } from "@/App";
 import { CookiePolicy } from "@/pages/CookiePolicy";
 import { DataPolicy } from "@/pages/DataPolicy";
+import { DesignEditor } from "@/pages/DesignEditor";
+import { Designs } from "@/pages/Designs";
 import { AdminItems } from "@/pages/admin/Items";
 import { AdminPlayers } from "@/pages/admin/Players";
 import { Landing } from "@/pages/Landing";
@@ -25,12 +27,12 @@ function NotFound() {
       purpose="That address does not lead anywhere in the app."
     >
       <p className="text-font-size-16 text-muted">
-        Check the address, or{" "}
+        Check the address.{" "}
         <AppLink
           href="/"
           className="font-medium text-accent underline underline-offset-4 hover:text-ink"
         >
-          go back to the start
+          Go to the home page
         </AppLink>
       </p>
     </Page>
@@ -52,6 +54,9 @@ export const router = createBrowserRouter([
       { path: "me/matches", element: <History /> },
       // frob:ticket 01M5XX2BAE2XG6RGMKF1DZ28QJ
       { path: "me/matches/:matchId", element: <MatchDetail /> },
+      { path: "designs", element: <Designs /> },
+      { path: "designs/new", element: <DesignEditor /> },
+      { path: "designs/:id", element: <DesignEditor /> },
       { path: "leaderboard", element: <Leaderboard /> },
       { path: "settings", element: <Settings /> },
       // frob:ticket 01M2H5T11HZP2VXR9KV24Q8RV3

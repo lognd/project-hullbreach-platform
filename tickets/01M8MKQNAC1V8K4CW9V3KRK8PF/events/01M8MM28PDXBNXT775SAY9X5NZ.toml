@@ -1,0 +1,27 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-29T21:37:49Z"
+digest = "e5838714caa08667693aec73a5f8eb238182bc644895fda9277cebb7c79c519c"
+exit_code = 0
+head = "f0018b281b7fa90996292efdf682fb6e23d3819a"
+passed = true
+provider = "vitest"
+ref = "web/tests/unit"
+size = 39345
+status = "measured"
+test_count = 229
+tests_digest = "2b97d1b1048b0d33565b47eba100337e38650984d9d9d782f4fcf5a9de897e56"
+uri = "dir:.git/frob/artifacts/e5838714caa08667693aec73a5f8eb238182bc644895fda9277cebb7c79c519c"
+at = "2026-11-29T21:37:49Z"
+actor = "lognd"
+rev = 1
+
+[coverage]
+branches_found = 1022
+branches_hit = 877
+digest = "7bbe7057c9352a5539e976741d7c7c3649112e297a98b5f22a01a02d2d0ca1fe"
+language = "javascript"
+lines_found = 1339
+lines_hit = 1210
+report = "lcov.info"
+status = "measured"

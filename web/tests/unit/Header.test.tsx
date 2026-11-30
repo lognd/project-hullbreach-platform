@@ -59,12 +59,21 @@ describe("Header (signed out)", () => {
     expect(screen.getByText(/hullbreach/i)).toBeInTheDocument();
   });
 
-  it("labels the brand button for assistive tech", async () => {
+  it("makes the brand a link home, not a button, and offers a Menu toggle for phones", async () => {
     const { Header } = await import(headerModulePath);
     render(<Header />);
-    expect(
-      screen.getByRole("button", { name: "Open menu" }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open menu" })).toBeNull();
+    expect(screen.getByRole("link", { name: /hullbreach/i })).toHaveAttribute("href", "/");
+    const toggle = screen.getByRole("button", { name: "Menu" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveAttribute("aria-controls", "site-nav");
+    const user = userEvent.setup();
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(document.getElementById("site-nav")?.className).toMatch(/\bflex\b/);
+    expect(document.getElementById("site-nav")?.className).not.toMatch(/\bhidden\b/);
+    await user.click(toggle);
+    expect(document.getElementById("site-nav")?.className).toMatch(/\bhidden\b/);
   });
 
   it("shows Register and Login links when signed out", async () => {
@@ -129,10 +138,10 @@ describe("Header (signed out)", () => {
     async () => {
       const { Header } = await import(headerModulePath);
       render(<Header />);
-      const controls = [
-        ...screen.getAllByRole("link"),
-        ...screen.getAllByRole("button"),
-      ];
+      // DOM order is tab order: brand link, Menu toggle, then the nav links.
+      const controls = Array.from(
+        document.querySelectorAll<HTMLElement>("a[href], button"),
+      );
       expect(controls.length).toBeGreaterThan(0);
       for (const control of controls) {
         expect(["A", "BUTTON"]).toContain(control.tagName);
@@ -214,10 +223,10 @@ describe("Header keyboard access", () => {
       const { Header } = await import(headerModulePath);
       const activated: string[] = [];
       render(<Header />);
-      const controls = [
-        ...screen.getAllByRole("link"),
-        ...screen.getAllByRole("button"),
-      ];
+      // DOM order is tab order: brand link, Menu toggle, then the nav links.
+      const controls = Array.from(
+        document.querySelectorAll<HTMLElement>("a[href], button"),
+      );
       const user = userEvent.setup();
       for (const control of controls) {
         control.addEventListener("click", () =>
@@ -274,17 +283,19 @@ describe("Footer keyboard access", () => {
   });
 
   // frob:tests web/src/App.tsx::App kind="unit"
-  it("the page shell is one tab sequence: header controls, cookie notice, then footer links", async () => {
+  it("the page shell is one tab sequence: skip link, header controls, footer links, then the cookie bar", async () => {
     const { App } = await import(appModulePath);
     render(<App />);
     const user = userEvent.setup();
     const notice = within(screen.getByRole("region", { name: "Cookie notice" }));
+    const inOrder = (root: HTMLElement): HTMLElement[] =>
+      Array.from(root.querySelectorAll<HTMLElement>("a[href], button"));
     const expected = [
-      ...within(screen.getByRole("banner")).getAllByRole("link"),
-      ...within(screen.getByRole("banner")).getAllByRole("button"),
+      screen.getByRole("link", { name: "Skip to content" }),
+      ...inOrder(screen.getByRole("banner")),
+      ...within(screen.getByRole("contentinfo")).getAllByRole("link"),
       ...notice.getAllByRole("link"),
       ...notice.getAllByRole("button"),
-      ...within(screen.getByRole("contentinfo")).getAllByRole("link"),
     ];
     for (const control of expected) {
       await user.tab();

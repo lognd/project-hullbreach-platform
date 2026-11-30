@@ -72,3 +72,13 @@ def test_confirm_defaults_to_no() -> None:
     assert secret.redact("pw-typed") == "pw-typed"  # the caller decides
     secret.add_secret("pw-typed")
     assert secret.redact("pw-typed") == REDACTED
+
+
+# frob:tests src/hullbreach_ops/console.py::Console.for_terminal
+def test_for_terminal_writes_to_stdout_without_colour_when_piped(capsys) -> None:
+    """Given stdout is not a tty, the terminal console prints plain text to it."""
+    console = Console.for_terminal()
+    console.line("hello terminal")
+
+    assert "hello terminal" in capsys.readouterr().out
+    assert "\x1b[" not in console.transcript

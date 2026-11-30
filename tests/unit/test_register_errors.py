@@ -114,12 +114,13 @@ def test_duplicate_conflicts_still_carry_a_field(client) -> None:
     assert response.json()["field"] == "username"
 
 
-def test_non_register_validation_errors_keep_the_default_shape(client) -> None:
+def test_non_register_validation_errors_share_the_register_shape(client) -> None:
     # frob:tests src/hullbreach_server/app/app.py::create_app kind="unit"
     response = client.post("/api/v1/auth/login", json={"username": "x"})
 
     assert response.status_code == 422
-    assert isinstance(response.json()["detail"], list)
+    assert response.json()["detail"] == "password is required"
+    assert response.json()["field"] == "password"
 
 
 def test_validation_failure_is_logged_with_field_and_reason_never_the_password(

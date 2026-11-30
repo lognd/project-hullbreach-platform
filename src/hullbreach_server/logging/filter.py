@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 
 
-# noqa: E501  # frob:tests tests/unit/test_logging.py::test_below_level_filter_passes_records_below_threshold
+# frob:tests tests/unit/test_logging.py::test_below_level_filter_passes_records_below_threshold
 # frob:doc docs/index.md#public-api
 class BelowLevelFilter(logging.Filter):
     """Pass only records with levelno strictly below the configured threshold."""
@@ -28,5 +28,6 @@ class BelowLevelFilter(logging.Filter):
         self._below = levels[below.upper()]
 
     def filter(self, record: logging.LogRecord) -> bool:
+        """Return True when the record is strictly below the threshold."""
         # frob:doc docs/index.md#public-api
         return record.levelno < self._below

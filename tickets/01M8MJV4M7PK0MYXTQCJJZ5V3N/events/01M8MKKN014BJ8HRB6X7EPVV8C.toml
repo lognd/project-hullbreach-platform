@@ -1,0 +1,14 @@
+kind = "field"
+field = "body"
+old = "UX round 2, tester C L6: all items render on one 29,000px page on phones."
+new = """
+UX round 2, tester C L6: all items render on one 29,000px page on phones.
+
+## Start here
+
+- Files to read first: web/src/pages/Store.tsx and src/hullbreach_server/api/store.py
+- Test command: uv run --locked pytest tests/unit -q; npm test (in web/)
+- Who to ask: the platform team (open a PR comment on the polish branch)"""
+at = "2026-11-29T21:33:05Z"
+actor = "lognd"
+rev = 1

@@ -7,6 +7,7 @@ import time
 from collections.abc import Callable, MutableMapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from functools import partial
 
 from hullbreach_ops.console import Console
 from hullbreach_ops.probe import HttpClient, PortProbe, SocketPortProbe, UrllibClient
@@ -14,12 +15,7 @@ from hullbreach_ops.proc import Runner, SubprocessRunner
 from hullbreach_ops.settings import OpsSettings, PlatformInfo
 
 
-def _utc_now() -> datetime:
-    """The current time in UTC (the real clock)."""
-    return datetime.now(UTC)
-
-
-# noqa: E501  # frob:tests tests/unit/test_ops_lifecycle.py::test_start_reports_a_compose_failure_with_fix_steps
+# frob:tests tests/unit/test_ops_lifecycle.py::test_start_reports_a_compose_failure_with_fix_steps
 # frob:doc docs/index.md#operator-scripts-and-the-doctor
 @dataclass
 class OpsContext:
@@ -38,5 +34,5 @@ class OpsContext:
     ports: PortProbe = field(default_factory=SocketPortProbe)
     platform: PlatformInfo = field(default_factory=PlatformInfo.detect)
     sleep: Callable[[float], None] = time.sleep
-    now: Callable[[], datetime] = _utc_now
+    now: Callable[[], datetime] = partial(datetime.now, UTC)
     monotonic: Callable[[], float] = time.monotonic

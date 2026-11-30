@@ -1,3 +1,7 @@
+import { createLogger } from "@/logging/logger";
+
+const log = createLogger("[api]");
+
 /** Base path for every auth endpoint (docs/design/sprint-1.md sec.5); vite proxies /api to the server in dev. */
 const AUTH_BASE = "/api/v1/auth";
 
@@ -64,18 +68,41 @@ export class ApiError extends Error {
   }
 }
 
-/** Reads register's `errors` list ([{field, detail}]) into a field-keyed map; undefined when absent or empty. */
+/** The generic line shown when a failure carries no server-supplied detail. */
+export const GENERIC_ERROR = "Something went wrong. Please try again.";
+
+// frob:doc docs/index.md#auth-api-client-and-the-register-page
+/** The player-facing text for a thrown error: the server's detail for an ApiError, GENERIC_ERROR otherwise. */
+export function errorMessage(error: unknown): string {
+  return error instanceof ApiError ? error.detail : GENERIC_ERROR;
+}
+
+/** Reads an error list into a field-keyed map; accepts {field, detail} and FastAPI {loc, msg} items; undefined when nothing usable. */
 function parseFieldErrors(errors: unknown): Record<string, string> | undefined {
   if (!Array.isArray(errors)) {
     return undefined;
   }
   const out: Record<string, string> = {};
   for (const item of errors as unknown[]) {
-    if (item !== null && typeof item === "object") {
-      const { field, detail } = item as Record<string, unknown>;
-      if (typeof field === "string" && typeof detail === "string" && !(field in out)) {
-        out[field] = detail;
-      }
+    if (item === null || typeof item !== "object") {
+      continue;
+    }
+    const record = item as Record<string, unknown>;
+    let field: string | undefined;
+    if (typeof record.field === "string") {
+      field = record.field;
+    } else if (Array.isArray(record.loc) && record.loc.length > 0) {
+      const last: unknown = record.loc[record.loc.length - 1];
+      field = typeof last === "string" ? last : undefined;
+    }
+    const message =
+      typeof record.detail === "string"
+        ? record.detail
+        : typeof record.msg === "string"
+          ? record.msg
+          : undefined;
+    if (field !== undefined && message !== undefined && !(field in out)) {
+      out[field] = message;
     }
   }
   return Object.keys(out).length > 0 ? out : undefined;
@@ -90,7 +117,8 @@ async function parseErrorBody(response: Response): Promise<{
   let body: unknown = null;
   try {
     body = await response.json();
-  } catch {
+  } catch (error) {
+    log.warn(`error response HTTP ${String(response.status)} had no JSON body`, error);
     body = null;
   }
   if (body !== null && typeof body === "object") {
@@ -102,6 +130,12 @@ async function parseErrorBody(response: Response): Promise<{
         field,
         fieldErrors: parseFieldErrors(record.errors),
       };
+    }
+    const list = Array.isArray(record.detail) ? record.detail : record.errors;
+    const fieldErrors = parseFieldErrors(list);
+    if (fieldErrors !== undefined) {
+      const [field, detail] = Object.entries(fieldErrors)[0];
+      return { detail, field, fieldErrors };
     }
     if (Array.isArray(record.detail)) {
       return { detail: "validation failed" };
@@ -124,6 +158,14 @@ export const REQUEST_TIMEOUT_MS = 10_000;
 export const CSRF_HEADER = "X-Hullbreach-Web";
 
 // frob:ticket 01M2KR6R362BWF543KBR5PHHZC
+let unauthorizedHandler: (() => void) | null = null;
+
+// frob:doc docs/index.md#session-expiry
+/** Registers the one callback apiFetch runs when an authenticated (non-/auth) request comes back 401, i.e. the session expired; pass null to unregister. */
+export function onUnauthorized(handler: (() => void) | null): void {
+  unauthorizedHandler = handler;
+}
+
 // frob:ticket 01M4GS9A33TBP96SJ646TZCHZ0
 // frob:doc docs/index.md#auth-api-client-and-the-register-page
 /** fetch() with the session cookie (credentials: include), the CSRF header and an AbortController timeout; a timeout rejects with an ApiError of status 0; other network failures propagate unchanged. */
@@ -137,12 +179,16 @@ export async function apiFetch(
     controller.abort();
   }, timeoutMs);
   try {
-    return await fetch(path, {
+    const response = await fetch(path, {
       ...init,
       credentials: "include",
       headers: { ...(init.headers as Record<string, string>), [CSRF_HEADER]: "1" },
       signal: controller.signal,
     });
+    if (response.status === 401 && !path.startsWith(AUTH_BASE)) {
+      unauthorizedHandler?.();
+    }
+    return response;
   } catch (error) {
     if (controller.signal.aborted) {
       throw new ApiError(0, "request timed out");
